@@ -39,7 +39,7 @@ değişkenleri aktarır. `SUPABASE_` önekini açmak, yanlışlıkla eklenen bir
 | `09_world` | Dünya Boss'u, kelle ilanları, Şeref Ligi (Elo, sezon, Arena Lordu) | uygulandı |
 | `10_bridge` | Şehir Tellalı duyuruları, herkese açık imza kartı, kozmetikler | uygulandı |
 | `11_tellal_room` | forumda `w-interregnum` kategorisi ve `sehir-tellali` odası (forum verisine INSERT) | uygulandı |
-| `12_fk_indexes` | silme yolundaki 18 yabancı anahtar için indeks (yalnızca `game`, yalnızca `CREATE INDEX`) | **bekliyor** |
+| `12_fk_indexes` | silme yolundaki 18 yabancı anahtar için indeks (yalnızca `game`, yalnızca `CREATE INDEX`) | uygulandı |
 
 ### Güvenlik modeli
 
