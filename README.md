@@ -30,15 +30,16 @@ değişkenleri aktarır. `SUPABASE_` önekini açmak, yanlışlıkla eklenen bir
 | --- | --- | --- |
 | `01_game_schema` | `game` şeması ve varsayılan yetkiler | uygulandı |
 | `02_game_assets_bucket` | `game-assets` kovası ve politikaları | uygulandı |
-| `03_core` | enum'lar, `game.config` (denge değerleri), CSPRNG ve yardımcılar | **bekliyor** |
-| `04_catalog` | nadirlik, sınıf, yetenek, eşya tabanı, affix, ganimet, düşman, bölge, kontrat, zindan katı | **bekliyor** |
-| `05_characters` | karakter, eşya, istif, kemer, Taktik Planı, Gece Nöbeti, altın defteri ve RPC'leri | **bekliyor** |
-| `06_battles` | savaş kaydı, gizli tohum, `svc_battle_*` (Edge Function) | **bekliyor** |
-| `07_market` | Kara Borsa (emanet teklif, hemen al, vergi, süre bitişi) | **bekliyor** |
-| `08_guilds` | Cemiyet, başvuru, rütbe, kasa, binalar | **bekliyor** |
-| `09_world` | Dünya Boss'u, kelle ilanları, Şeref Ligi (Elo, sezon, Arena Lordu) | **bekliyor** |
-| `10_bridge` | Şehir Tellalı duyuruları, herkese açık imza kartı, kozmetikler | **bekliyor** |
-| `11_tellal_room` | forumda `w-interregnum` kategorisi ve `sehir-tellali` odası (forum verisine INSERT) | **bekliyor** |
+| `03_core` | enum'lar, `game.config` (denge değerleri), CSPRNG ve yardımcılar | uygulandı |
+| `04_catalog` | nadirlik, sınıf, yetenek, eşya tabanı, affix, ganimet, düşman, bölge, kontrat, zindan katı | uygulandı |
+| `05_characters` | karakter, eşya, istif, kemer, Taktik Planı, Gece Nöbeti, altın defteri ve RPC'leri | uygulandı |
+| `06_battles` | savaş kaydı, gizli tohum, `svc_battle_*` (Edge Function) | uygulandı |
+| `07_market` | Kara Borsa (emanet teklif, hemen al, vergi, süre bitişi) | uygulandı |
+| `08_guilds` | Cemiyet, başvuru, rütbe, kasa, binalar | uygulandı |
+| `09_world` | Dünya Boss'u, kelle ilanları, Şeref Ligi (Elo, sezon, Arena Lordu) | uygulandı |
+| `10_bridge` | Şehir Tellalı duyuruları, herkese açık imza kartı, kozmetikler | uygulandı |
+| `11_tellal_room` | forumda `w-interregnum` kategorisi ve `sehir-tellali` odası (forum verisine INSERT) | uygulandı |
+| `12_fk_indexes` | silme yolundaki 18 yabancı anahtar için indeks (yalnızca `game`, yalnızca `CREATE INDEX`) | **bekliyor** |
 
 ### Güvenlik modeli
 
