@@ -24,26 +24,43 @@ değişkenleri aktarır. `SUPABASE_` önekini açmak, yanlışlıkla eklenen bir
 | `game-assets` kovası | Herkese açık okuma. Yazma: forumda `admin` ve üstü (`private.my_weight() >= 3`) ya da sunucu (`service_role`). 20 MB, png/jpeg/webp/avif/gif/svg/json. |
 | `public.*` | Forum tabloları; oyundan yalnızca okunur (`forumDb`). |
 
-Migration'lar `supabase/migrations/` altındadır ve projeye uygulanmıştır.
+## Migrasyonlar
 
-### Yeni oyun tablosu şablonu
+| Dosya | İçerik | Canlıda |
+| --- | --- | --- |
+| `01_game_schema` | `game` şeması ve varsayılan yetkiler | uygulandı |
+| `02_game_assets_bucket` | `game-assets` kovası ve politikaları | uygulandı |
+| `03_core` | enum'lar, `game.config` (denge değerleri), CSPRNG ve yardımcılar | **bekliyor** |
+| `04_catalog` | nadirlik, sınıf, yetenek, eşya tabanı, affix, ganimet, düşman, bölge, kontrat, zindan katı | **bekliyor** |
+| `05_characters` | karakter, eşya, istif, kemer, Taktik Planı, Gece Nöbeti, altın defteri ve RPC'leri | **bekliyor** |
+| `06_battles` | savaş kaydı, gizli tohum, `svc_battle_*` (Edge Function) | **bekliyor** |
+| `07_market` | Kara Borsa (emanet teklif, hemen al, vergi, süre bitişi) | **bekliyor** |
+| `08_guilds` | Cemiyet, başvuru, rütbe, kasa, binalar | **bekliyor** |
+| `09_world` | Dünya Boss'u, kelle ilanları, Şeref Ligi (Elo, sezon, Arena Lordu) | **bekliyor** |
+| `10_bridge` | Şehir Tellalı duyuruları, herkese açık imza kartı, kozmetikler | **bekliyor** |
+| `11_tellal_room` | forumda `w-interregnum` kategorisi ve `sehir-tellali` odası (forum verisine INSERT) | **bekliyor** |
 
-```sql
-create table game.characters (
-  id uuid primary key default gen_random_uuid(),
-  owner_id uuid not null references auth.users(id) on delete cascade,
-  name text not null
-);
-alter table game.characters enable row level security;
-grant select, insert, update on game.characters to authenticated;  -- açıkça ver
-create policy characters_own on game.characters
-  for all to authenticated
-  using (owner_id = (select auth.uid()))
-  with check (owner_id = (select auth.uid()));
+### Güvenlik modeli
+
+- İstemci (`anon`/`authenticated`) hiçbir oyun tablosuna yazamaz. RLS ile yalnızca kendi
+  satırlarını (ve katalog gibi herkese açık verileri) **okur**.
+- Her değişiklik `SECURITY DEFINER`, `search_path = ''` olan RPC'lerden geçer
+  (`supabase.rpc('character_create', …)`). Zar, hasar, ganimet ve ekonomi sunucuda hesaplanır.
+- `svc_*` fonksiyonları yalnızca `service_role` (Edge Function) içindir; `_*` fonksiyonları
+  iç yardımcıdır ve hiçbir role açık değildir. Her dosya sonunda
+  `revoke execute on all functions in schema game from public` çalışır.
+- Savaş tohumu `game.battle_seeds` içinde saklanır, istemci okuyamaz; savaş bitince
+  `battles.seed` alanında açıklanır.
+- Hata biçimi: `IG_KOD: Türkçe mesaj` (SQLSTATE `P0001`).
+
+### Yerel test
+
+Canlı projeye dokunmadan, boş bir PostgreSQL'de Supabase taklidiyle (`supabase/tests/00_supabase_stub.sql`)
+bütün migrasyonları uygular ve oyun akışlarını uçtan uca dener (`smoke.sql`):
+
+```bash
+PGHOST=/var/lib/postgresql PGPORT=54329 supabase/tests/run_local.sh
 ```
-
-`game` şemasındaki fonksiyonlar Postgres varsayılanıyla `PUBLIC`'e açılır; RPC'lerde
-gerekirse `revoke execute on function game.x() from public, anon;` ekleyin.
 
 ## İstemci (`src/lib/supabase.js`)
 
