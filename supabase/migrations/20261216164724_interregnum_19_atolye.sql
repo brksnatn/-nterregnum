@@ -1,7 +1,7 @@
 -- Interregnum 19 · Simyacı & Zırhçı Atölyesi: parçalama, kırılmayan yükseltme (+1..+5), tek affix yenileme,
 -- rün / mühür soketleme ve rün üretimi.
 --
--- DURUM: HENÜZ CANLIYA UYGULANMADI (kullanıcı onayı bekleniyor).
+-- DURUM: 2026-12-16 kullanıcı onayıyla canlıya uygulandı (Frankfurt, sürüm 20261216164724); işlevler, yetkiler ve RLS doğrulandı.
 -- Yalnızca game şemasına dokunur (public/forum tabloları ve malikane-media kovası değil). Hiçbir tablo silinmez.
 --
 -- Kurallar (hepsi sunucuda, tek transaction; karakter satırı ve eşya satırları FOR UPDATE ile kilitlenir):
