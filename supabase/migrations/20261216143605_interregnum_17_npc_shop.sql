@@ -1,6 +1,6 @@
 -- Interregnum 17 · Demirci & Saatçi Çarşısı: NPC dükkânı (günlük yenilenen teklifler, satın alma, geri satma).
 --
--- DURUM: UYGULANMADI. Canlı Supabase'e yazma onay kapısı: kullanıcı onayı olmadan uygulanmaz.
+-- DURUM: 2026-12-16 kullanıcı onayıyla canlıya uygulandı (Frankfurt, sürüm 20261216143605); işlevler, yetkiler ve RLS doğrulandı.
 -- Yalnızca game şemasına dokunur (public/forum tabloları ve malikane-media kovası değil).
 --
 -- Kurallar (hepsi sunucuda; istemci yalnızca teklif kimliği ve adet gönderir):
