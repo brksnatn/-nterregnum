@@ -1,7 +1,7 @@
 -- Interregnum 20 · Darağacı Meydanı (PvP Arena): genel bakış, rakip önerisi, düello geçmişi, tekrar sınırı,
 -- tembel sezon kapanışı ve Lord yükselişi duyurusu.
 --
--- DURUM: HENÜZ CANLIYA UYGULANMADI (kullanıcı onayı bekleniyor).
+-- DURUM: 2026-12-16 kullanıcı onayıyla canlıya uygulandı (Frankfurt, sürüm 20261216184205); işlevler, yetkiler ve tetikleyici doğrulandı.
 -- Yalnızca game şemasına dokunur (public/forum tabloları ve malikane-media kovası değil). Hiçbir tablo silinmez.
 --
 -- Zaten var olanlar (migrasyon 03/05/06/09): Arena bileti (2 saatte 1, en çok 6), arena_seasons / arena_ratings,
