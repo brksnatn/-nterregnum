@@ -1,7 +1,7 @@
 // 4 · Savaş ekranı: canlı sıra tabanlı hamle seçimi ya da "Gambit ile Hızlı Çöz".
 // Zarlar, hasar, can ve ödüller yalnızca sunucudan (Edge Function `battle`) gelir.
 import { battle, errorText, itemsByIds } from '../lib/api.js'
-import { h, mount, nf, setScene, sleep } from '../ui/dom.js'
+import { h, mount, nf, setScene, signed, sleep } from '../ui/dom.js'
 import { logLine, statusTags } from '../ui/parts.js'
 
 const KIND_TR = { kontrat: 'Kontrat', zindan: 'Zindan', arena: 'Arena', boss: 'Dünya Boss\'u', kelle: 'Kelle İlanı' }
@@ -9,6 +9,12 @@ const RESULT = {
   zafer: { cls: 'win', title: 'ZAFER', sub: 'Düşman yere serildi.' },
   yenilgi: { cls: 'lose', title: 'YENİLGİ', sub: 'Yere düştün. Hanın yatağında kendine gelirsin.' },
   beraberlik: { cls: '', title: 'BERABERLİK', sub: 'Sis iki tarafı da yuttu; tur sınırı doldu.' },
+}
+
+const ARENA_SUB = {
+  zafer: { sub: 'Rakibini meydanda yere serdin.' },
+  yenilgi: { sub: 'Meydan bu kez seni yendi; Şeref kaybettin.' },
+  beraberlik: { sub: 'Sis iki savaşçıyı da yuttu; kimse üstün çıkamadı.' },
 }
 
 export function renderBattle(root, { resp, title, catalog, onHome, homeLabel = 'Hana dön' }) {
@@ -80,7 +86,7 @@ export function renderBattle(root, { resp, title, catalog, onHome, homeLabel = '
 
   async function drawBanner() {
     if (status !== 'bitti') return mount(bannerBox)
-    const r = RESULT[result] || RESULT.beraberlik
+    const r = { ...(RESULT[result] || RESULT.beraberlik), ...(resp.kind === 'arena' ? ARENA_SUB[result] : null) }
     const body = await rewardLines(rewards, catalog)
     mount(
       bannerBox,
@@ -165,6 +171,9 @@ async function rewardLines(r, catalog) {
   if (r.applied != null && r.boss_hp != null) {
     lines.push(line('Boss\'a verilen hasar', nf.format(r.applied)))
     lines.push(line('Boss\'un kalan canı', r.defeated ? 'Düştü!' : nf.format(r.boss_hp)))
+  }
+  if (r.honor_delta != null) {
+    lines.push(line('Şeref', `${signed(r.honor_delta)} (toplam ${nf.format(r.honor)})`))
   }
   if (r.xp) lines.push(line('Tecrübe', `+${nf.format(r.xp)} XP`))
   if (r.gold) lines.push(line('Altın', `+${nf.format(r.gold)}`))

@@ -1,5 +1,5 @@
 // Giriş sonrası ana ekran: map/capital.webp üzerinde 8 tıklanabilir mekân.
-// Kuzgun Hanı, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğerleri "Yakında Açılıyor" parşömeniyle karşılanır.
+// Kuzgun Hanı, Demirci & Saatçi Çarşısı, Atölye, Katedral/Sınır Kapısı, Darağacı Meydanı ve Karakter Odası açık; diğerleri "Yakında Açılıyor" parşömeniyle karşılanır.
 import { assetUrl } from '../lib/supabase.js'
 import { h, mount, setScene } from '../ui/dom.js'
 import { showScroll } from '../ui/scroll.js'
@@ -13,16 +13,15 @@ export const LOCATIONS = [
     soon: 'Cemiyetlerin kapıları henüz davetsiz misafire açılmıyor. Loncalar kurulduğunda ilk sen duyacaksın.' },
   { id: 'kuzgun_hani', name: 'Kuzgun Hanı', x: 23, y: 42, w: 22, h: 29, open: 'han' },
   { id: 'simyaci_zirhci', name: 'Simyacı & Zırhçı Atölyesi', x: 61, y: 20, w: 11, h: 52, open: 'workshop' },
-  { id: 'daragaci_meydani', name: 'Darağacı Meydanı', x: 50, y: 73, w: 22, h: 25, scene: 'arena_bg',
-    soon: 'Meydan kalabalığı hazır, ip ve sahne hazır; yalnızca meydan okuyacak kimse yok. Oyuncu karşılaşmaları yapım aşamasında.' },
+  { id: 'daragaci_meydani', name: 'Darağacı Meydanı', x: 50, y: 73, w: 22, h: 25, scene: 'arena_bg', open: 'arena' },
   { id: 'demirci_saatci', name: 'Demirci & Saatçi Çarşısı', x: 72, y: 58, w: 27, h: 38, open: 'shop' },
   { id: 'kara_borsa', name: 'Kara Borsa', x: 0, y: 63, w: 18, h: 33,
     soon: 'Kemerin altındaki tüccarlar kimseye bir şey söylemiyor. Borsa, ancak vakti gelince fısıltıyla açılacak.' },
 ]
 
-export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onWorkshop, onReload, onLogout }) {
+export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onWorkshop, onArena, onReload, onLogout }) {
   setScene(null)
-  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop }
+  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop, arena: onArena }
   const spots = LOCATIONS.map((l) =>
     h(
       'button',
@@ -61,7 +60,7 @@ export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop
         h('div', { class: 'citymap-stage' },
           h('img', { src: assetUrl('map/capital.webp'), alt: 'Şehir haritası: sur kapısı, katedral, cemiyet konakları, han, atölyeler, darağacı meydanı, çarşı ve kara borsa', decoding: 'async' }),
           spots)),
-      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Katedral Mahzeni, Sınır Kapısı, Simyacı & Zırhçı Atölyesi, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
+      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Katedral Mahzeni, Sınır Kapısı, Simyacı & Zırhçı Atölyesi, Darağacı Meydanı, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
     ),
   )
 }

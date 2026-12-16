@@ -98,6 +98,11 @@ export const shopSell = (item) => rpc('shop_sell', { p_item: item })
 export const dungeonOverview = () => rpc('dungeon_overview')
 export const bountyBoard = () => rpc('bounty_board')
 export const bossOverview = () => rpc('boss_overview')
+export const arenaOverview = () => rpc('arena_overview')
+export const arenaOpponents = () => rpc('arena_opponents')
+export const arenaLeaderboard = (limit = 50) => rpc('arena_leaderboard', { p_limit: limit })
+export const arenaHistory = (limit = 30) => rpc('arena_history', { p_limit: limit })
+export const arenaDuel = (id) => rpc('arena_duel', { p_battle: id })
 export const workshopOverview = () => rpc('workshop_overview')
 export const itemUpgrade = (id) => rpc('item_upgrade', { p_item: id })
 export const itemReroll = (id, index) => rpc('item_reroll', { p_item: id, p_index: index })
@@ -105,12 +110,12 @@ export const itemSocket = (id, rune) => rpc('item_socket', { p_item: id, p_rune:
 export const runeCraft = (rune) => rpc('rune_craft', { p_rune: rune })
 export const itemSalvage = (ids) => rpc('item_salvage', { p_items: ids })
 
-export const myGambit = async () => {
-  const rows = await select(supabase.from('gambits').select('context, rules').eq('context', 'pve'))
+export const myGambit = async (context = 'pve') => {
+  const rows = await select(supabase.from('gambits').select('context, rules').eq('context', context))
   return rows[0]?.rules ?? []
 }
 
-export const saveGambit = (rules) => rpc('gambit_save', { p_context: 'pve', p_rules: rules })
+export const saveGambit = (rules, context = 'pve') => rpc('gambit_save', { p_context: context, p_rules: rules })
 
 export function createCharacter(name, classId, stats) {
   return rpc('character_create', { p_name: name, p_class: classId, p_stats: stats })

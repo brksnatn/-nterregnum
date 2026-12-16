@@ -254,7 +254,8 @@ const defaultVal = (type, abilities) =>
   type === 'yuzde' ? 40 : type === 'tur' ? 1 : type === 'yetenek' ? abilities[0]?.id : type === 'durum' ? 'zehir' : type === 'kemer' ? 1 : undefined
 
 async function fillGambit(box, c, catalog) {
-  let rules = await myGambit()
+  let ctx = 'pve'
+  let rules = await myGambit(ctx)
   const abilities = catalog.abilities.filter((a) => a.class_id === c.class_id && a.unlock_level <= c.level)
   const status = h('span', { class: 'muted small' })
   const draw = () => {
@@ -273,7 +274,17 @@ async function fillGambit(box, c, catalog) {
     mount(
       box,
       h('h2', null, 'Taktik Planı (Gambit)'),
-      h('p', { class: 'muted small' }, 'Yukarıdan aşağıya ilk uygun satır çalışır; hiçbiri uymazsa temel saldırı yapılır. "Gambit ile Hızlı Çöz" bu planı kullanır. En fazla 5 satır.'),
+      h('div', { class: 'tabs', role: 'tablist' }, [['pve', 'Savaş (PvE)'], ['pvp', 'Arena (PvP)']].map(([id, label]) =>
+        h('button', { role: 'tab', 'aria-selected': String(ctx === id), class: ctx === id ? 'on' : '', onclick: async () => {
+          if (ctx === id) return
+          ctx = id
+          status.textContent = ''
+          try { rules = await myGambit(ctx) } catch (e) { status.textContent = errorText(e) }
+          draw()
+        } }, label))),
+      h('p', { class: 'muted small' }, ctx === 'pvp'
+        ? 'Darağacı Meydanı düelloları bu planla çözülür: hem sen saldırırken hem de başkaları sana meydan okuyunca. Yukarıdan aşağıya ilk uygun satır çalışır; en fazla 5 satır.'
+        : 'Yukarıdan aşağıya ilk uygun satır çalışır; hiçbiri uymazsa temel saldırı yapılır. "Gambit ile Hızlı Çöz" bu planı kullanır. En fazla 5 satır.'),
       rules.length ? rows : h('p', { class: 'muted small' }, 'Plan boş: Gambit yalnızca temel saldırı yapar.'),
       h('div', { class: 'row', style: { marginTop: '.5rem' } },
         h('button', { class: 'small', disabled: rules.length >= 5, onclick: () => { rules.push({ if: { k: 'her_zaman' }, then: { k: 'temel_saldiri' } }); draw() } }, '+ Satır ekle'),
@@ -282,7 +293,7 @@ async function fillGambit(box, c, catalog) {
         h('button', { class: 'primary small', onclick: async (ev) => {
           ev.currentTarget.disabled = true
           status.textContent = 'Kaydediliyor…'
-          try { rules = await saveGambit(rules); status.textContent = 'Kaydedildi.' } catch (e) { status.textContent = errorText(e) }
+          try { rules = await saveGambit(rules, ctx); status.textContent = 'Kaydedildi.' } catch (e) { status.textContent = errorText(e) }
           draw()
         } }, 'Planı kaydet'),
         status))

@@ -15,7 +15,7 @@ const DMG = { ates: 'Ateş', kutsal: 'Kutsal', lanet: 'Lanet', zehir: 'Zehir', f
 const dmgName = (k) => DMG[k] || k
 
 /** Geri sayım: gün/saat/dakika/saniye. Eleman DOM'dan kalkınca zamanlayıcı durur. */
-function until(iso, done = 'şimdi') {
+export function until(iso, done = 'şimdi') {
   const span = h('span', { class: 'mono' })
   const paint = () => {
     let s = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
