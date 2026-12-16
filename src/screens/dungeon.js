@@ -55,8 +55,9 @@ function dropLine(catalog, d, extra = '') {
   return h('div', { class: 'muted small' }, `Eşya düşme şansı (çekiliş başına) %${d.item_pct}${d.rolls > 1 ? ` × ${d.rolls} çekiliş` : ''}${parts.length ? ` · ${parts.join(' · ')}` : ''}. Eşyalar kuşanınca karaktere bağlanır.`)
 }
 
-export async function renderDungeon(root, { state, character, catalog, tab = 'solo', onBattle, onResume, onMap, onRoom, onLogout }) {
-  setScene('battle')
+// `embedded`: yalnızca tek sekmenin paneli çizilir (Kuzgun Hanı'ndaki Kelle Ödülü Panosu gibi), başlık/sekme/sahne yok.
+export async function renderDungeon(root, { state, character, catalog, tab = 'solo', onBattle, onResume, onMap, onRoom, onLogout, embedded = false }) {
+  if (!embedded) setScene('battle')
   let current = tab
   let data = {}
   let busy = false
@@ -221,6 +222,7 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
     const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label]) =>
       h('button', { role: 'tab', 'aria-selected': String(current === id), class: current === id ? 'on' : '', onclick: () => select(id) }, label)))
     const panel = data[current] ? { solo: soloTab, kelle: kelleTab, boss: bossTab }[current]() : h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Kapılar açılıyor…'))
+    if (embedded) return mount(body, msg(), panel)
     mount(body,
       h('div', { class: 'topbar' },
         h('div', { class: 'brand' }, 'Katedral Mahzeni & Sınır Kapısı', h('small', null, 'Interregnum')),
@@ -245,6 +247,6 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
     draw()
   }
 
-  mount(root, h('div', { class: 'page wide' }, body))
+  mount(root, embedded ? body : h('div', { class: 'page wide' }, body))
   await select(current)
 }

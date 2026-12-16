@@ -17,7 +17,13 @@ export const LOCATIONS = [
   { id: 'kara_borsa', name: 'Kara Borsa', x: 0, y: 63, w: 18, h: 33, open: 'market' },
 ]
 
-export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onWorkshop, onArena, onMarket, onGuild, onReload, onLogout }) {
+// Hızlı erişim şeridindeki sıra (tek satır; dar ekranlarda yatay kayar).
+const QUICK = [
+  ['han', 'Kuzgun Hanı'], ['room', 'Karakter Odası'], ['dungeon', 'Katedral Mahzeni', 'solo'], ['dungeon', 'Sınır Kapısı', 'boss'],
+  ['shop', 'Çarşı'], ['workshop', 'Atölye'], ['arena', 'Darağacı'], ['market', 'Kara Borsa'], ['guild', 'Cemiyetler'],
+]
+
+export function renderMap(root, { onHan, onRoom, onShop, onDungeon, onWorkshop, onArena, onMarket, onGuild }) {
   setScene(null)
   const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop, arena: onArena, market: onMarket, guild: onGuild }
   const spots = LOCATIONS.map((l) =>
@@ -42,23 +48,17 @@ export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop
     ),
   )
 
+  const area = h('div', { class: 'citymap-area' },
+    h('div', { class: 'citymap-stage' },
+      h('img', { src: assetUrl('map/capital.webp'), alt: 'Şehir haritası: sur kapısı, katedral, cemiyet konakları, han, atölyeler, darağacı meydanı, çarşı ve kara borsa', decoding: 'async' }),
+      spots))
   mount(
     root,
-    h(
-      'div',
-      { class: 'page wide' },
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Interregnum', h('small', null, character ? `${character.name} · Şehir` : 'Şehir')),
-        h('div', { class: 'row' },
-          h('button', { class: 'avatar-btn', onclick: onRoom, 'aria-label': 'Karakter Odası' },
-            portraitPath && h('img', { src: assetUrl(portraitPath), alt: '' }), h('span', null, 'Karakter Odası')),
-          h('button', { class: 'ghost small', onclick: onReload }, 'Yenile'),
-          h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
-      h('div', { class: 'citymap frame' },
-        h('div', { class: 'citymap-stage' },
-          h('img', { src: assetUrl('map/capital.webp'), alt: 'Şehir haritası: sur kapısı, katedral, cemiyet konakları, han, atölyeler, darağacı meydanı, çarşı ve kara borsa', decoding: 'async' }),
-          spots)),
-      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Katedral Mahzeni, Sınır Kapısı, Simyacı & Zırhçı Atölyesi, Darağacı Meydanı, Kara Borsa, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
-    ),
+    h('div', { class: 'citymap-wrap' },
+      area,
+      h('nav', { class: 'quickbar', 'aria-label': 'Hızlı erişim' },
+        QUICK.map(([id, label, tab]) => h('button', { type: 'button', class: 'small', onclick: () => go[id](tab) }, label)))),
   )
+  // Dikey ekranda kaydırılabilir haritayı ortadan başlat.
+  requestAnimationFrame(() => { area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2 })
 }

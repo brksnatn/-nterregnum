@@ -80,20 +80,32 @@ export async function renderWorkshop(root, { character, catalog, onMap, onRoom, 
         const gold = Math.ceil(row.gold * mult)
         const mats = resolveMats(row.mats, it.slot)
         const ok = canPay(gold, mats)
+        const pctCls = (p) => (p >= 70 ? 'hi' : p >= 55 ? 'mid' : 'lo')
+        const ladder = [1, 2, 3, 4, 5].map((lv) => {
+          const r = ov.upgrade_table[String(lv)]
+          return h('div', { class: `rung${lv <= it.upgrade ? ' done' : ''}${lv === to ? ' next' : ''}` },
+            h('span', { class: 'lv' }, `+${lv}`),
+            r ? h('span', { class: `pct ${pctCls(r.chance)}` }, `%${r.chance}`) : h('span', { class: 'pct' }, '—'))
+        })
         panel = h('div', { class: 'stack-sm' },
           itemCard(catalog, it),
-          h('div', { class: 'frame ws-box' },
-            h('h3', null, `+${it.upgrade} → +${to}`),
-            h('div', { class: 'row' }, h('span', { class: `chip ${row.chance >= 70 ? 'good' : row.chance >= 55 ? 'brass' : 'bad'}` }, `Başarı şansı %${row.chance}`)),
+          h('div', { class: 'anvil' },
+            h('h3', null, 'Örs / Simya Masası'),
+            h('div', { class: 'anvil-ladder', 'aria-label': 'Yükseltme basamakları ve başarı şansları' }, ladder),
+            h('div', { class: 'anvil-gauge' },
+              h('span', { class: 'big' }, `%${row.chance}`),
+              h('div', null,
+                h('div', { class: 'anvil-k' }, `+${it.upgrade} → +${to} başarı şansı`),
+                h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': row.chance, 'aria-valuemax': 100 }, h('i', { style: { width: `${row.chance}%` } })))),
             h('div', { class: 'ws-diff' }, 'Savaş bonusu: ',
               h('span', { class: 'muted' }, cur.length ? cur.map(upgradeText).join(', ') : 'yok'), ' → ',
               h('strong', null, nxt.map(upgradeText).join(', '))),
-            costChips(gold, mats),
-            h('p', { class: 'muted small' }, 'Başarısız olursa eşya kırılmaz ya da silinmez; yalnızca harcanan altın ve materyal gider.'),
+            h('div', null, h('div', { class: 'anvil-k' }, 'Harcanacak altın ve materyal'), costChips(gold, mats)),
+            h('p', { class: 'muted small', style: { margin: 0 } }, 'Başarısız olursa eşya kırılmaz ya da silinmez; yalnızca harcanan altın ve materyal gider.'),
             h('button', { class: 'primary', disabled: busy || !ok, title: ok ? '' : 'Altın ya da materyal yetersiz.', onclick: () => run(async () => {
               const r = await itemUpgrade(it.id)
               return r.success ? { ok: true, text: `${b.name} +${r.upgrade} oldu! (şans %${r.chance})` } : { ok: false, text: `Yükseltme tutmadı (şans %${r.chance}). ${b.name} yerinde, +${r.upgrade}; yalnızca altın ve materyal harcandı.`, soft: true }
-            }) }, 'Yükselt')))
+            }) }, 'Örse vur · Yükselt')))
       }
     }
     return h('div', { class: 'ws-cols' }, picker(), panel)

@@ -14,24 +14,34 @@ import { renderDungeon } from './screens/dungeon.js'
 import { renderWorkshop } from './screens/workshop.js'
 import { renderLogin } from './screens/login.js'
 import { h, mount, setScene } from './ui/dom.js'
+import { createHud } from './ui/hud.js'
 
-const root = document.getElementById('app')
+// Kalıcı iskelet: üstte sabit HUD, altında ekranların çizildiği görünüm kabı.
+const app = document.getElementById('app')
+const hudHost = h('header', { class: 'hud', role: 'banner' })
+const root = h('main', { class: 'view', id: 'view' })
+app.replaceChildren(hudHost, root)
+let hud = null
+const hideHud = () => { hud?.destroy(); hud = null; document.body.classList.remove('has-hud') }
 let seq = 0 // geç gelen yanıtlar yeni ekranı ezmesin
 let currentUid = null
 let view = 'map' // 'map' | 'han' (Kuzgun Hanı) | 'room' (Karakter Odası) | 'shop' (Demirci & Saatçi Çarşısı) | 'dungeon' (Katedral Mahzeni & Sınır Kapısı) | 'workshop' (Simyacı & Zırhçı Atölyesi) | 'arena' (Darağacı Meydanı) | 'market' (Kara Borsa) | 'guild' (Cemiyet Konakları)
 let dungeonTab = 'solo'
 let arenaTab = 'rakipler'
 let guildTab = 'konak'
-const go = (v, tab) => { view = v; if (tab) { if (v === 'guild') guildTab = tab; else dungeonTab = tab }; route() }
+let hanTab = 'kontrat'
+const go = (v, tab) => { view = v; if (tab) { if (v === 'guild') guildTab = tab; else if (v === 'han') hanTab = tab; else dungeonTab = tab }; route() }
 
 const loading = (text = 'Kuzgun Hanı\'nın kapısı açılıyor…') => mount(root, h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), text)))
 
 async function logout() {
+  hideHud()
   clearCatalog()
   await supabase.auth.signOut()
 }
 
 function fatal(e, user) {
+  hideHud()
   mount(root, h('div', { class: 'login-wrap' }, h('div', { class: 'frame login-card' },
     h('h2', null, 'Bir şeyler ters gitti'),
     h('div', { class: 'alert' }, errorText(e)),
@@ -43,34 +53,43 @@ async function route() {
   const { data } = await supabase.auth.getSession()
   const user = data.session?.user
   currentUid = user?.id ?? null
-  if (!user) { setScene(null); view = 'map'; return renderLogin(root) }
+  if (!user) { hideHud(); setScene(null); view = 'map'; return renderLogin(root) }
   loading()
+  window.scrollTo(0, 0)
   try {
     const [state, catalog] = await Promise.all([characterState(), loadCatalog()])
     if (my !== seq) return
     if (!state.can_play) {
+      hideHud()
       return mount(root, h('div', { class: 'login-wrap' }, h('div', { class: 'frame login-card' },
         h('h2', null, 'Kapılar kapalı'),
         h('p', null, 'Hesabın şu an oyuna giremiyor: forum onayın bekleniyor, hesabın kısıtlanmış ya da oyun bakımda olabilir.'),
         h('button', { class: 'ghost', onclick: logout }, 'Çıkış'))))
     }
     if (!state.character) {
+      hideHud()
       setScene(null)
       return renderCreate(root, { user, catalog, onDone: () => go('map') })
     }
-    const toBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: () => go('han') })
+    const myPortrait = state.character.portrait_path || localStorage.getItem(portraitKey(user.id))
+    if (!hud) hud = createHud(hudHost, { catalog, portraitFallback: () => localStorage.getItem(portraitKey(user.id)), onMap: () => go('map'), onRoom: () => go('room'), onLogout: logout })
+    hud.update(state)
+    document.body.classList.add('has-hud')
+    document.body.dataset.view = view
+    const renderBattleAt = (resp, title, onHome, homeLabel) => renderBattle(root, { resp, title, catalog, onHome, homeLabel, portraitPath: myPortrait })
+    const toBattle = (resp, title) => renderBattleAt(resp, title, () => go('han'))
     const nav = { onMap: () => go('map'), onHan: () => go('han'), onRoom: () => go('room'), onShop: () => go('shop'), onDungeon: (tab) => go('dungeon', tab), onWorkshop: () => go('workshop'), onArena: () => go('arena'), onMarket: () => go('market'), onGuild: (tab) => go('guild', tab), onReload: route, onLogout: logout }
-    if (view === 'map') return renderMap(root, { character: state.character, portraitPath: state.character.portrait_path || localStorage.getItem(portraitKey(user.id)), ...nav })
+    if (view === 'map') return renderMap(root, { character: state.character, portraitPath: myPortrait, ...nav })
     if (view === 'dungeon') {
-      const toDungeonBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: () => go('dungeon'), homeLabel: 'Mahzene dön' })
+      const toDungeonBattle = (resp, title) => renderBattleAt(resp, title, () => go('dungeon'), 'Mahzene dön')
       return renderDungeon(root, { state, character: state.character, catalog, tab: dungeonTab, ...nav, onBattle: toDungeonBattle, onResume: async () => toDungeonBattle(await battle({ action: 'state' }), null) })
     }
     if (view === 'arena') {
-      const toArenaBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: () => go('arena'), homeLabel: 'Meydana dön' })
+      const toArenaBattle = (resp, title) => renderBattleAt(resp, title, () => go('arena'), 'Meydana dön')
       return renderArena(root, { state, character: state.character, catalog, tab: arenaTab, ...nav, onBattle: toArenaBattle, onResume: async () => toArenaBattle(await battle({ action: 'state' }), null) })
     }
     if (view === 'guild') {
-      const toGuildBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: () => go('guild', 'baskin'), homeLabel: 'Konağa dön' })
+      const toGuildBattle = (resp, title) => renderBattleAt(resp, title, () => go('guild', 'baskin'), 'Konağa dön')
       return renderGuild(root, { state, character: state.character, catalog, tab: guildTab, ...nav, onBattle: toGuildBattle, onResume: async () => toGuildBattle(await battle({ action: 'state' }), null) })
     }
     if (view === 'market') return renderMarket(root, { character: state.character, catalog, ...nav })
@@ -78,7 +97,7 @@ async function route() {
     if (view === 'shop') return renderShop(root, { character: state.character, catalog, ...nav })
     if (view === 'room') return renderRoom(root, { user, state, catalog, ...nav })
     renderHub(root, {
-      user, state, catalog, ...nav,
+      user, state, catalog, ...nav, tab: hanTab, onTab: (t) => { hanTab = t },
       onBattle: toBattle,
       onResume: async () => toBattle(await battle({ action: 'state' }), null),
     })

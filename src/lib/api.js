@@ -16,8 +16,17 @@ function fromPostgrest(error) {
   return m ? new GameError(m[1], m[2], 400) : new GameError('IG_NET', error?.message || 'Beklenmeyen hata.', 500)
 }
 
+// Salt okunur RPC'ler: bunların dışındaki her çağrı (ve savaş hamlesi) HUD'a "durum değişti" sinyali yollar.
+const READ_RPCS = new Set([
+  'character_state', 'shop_offers', 'dungeon_overview', 'bounty_board', 'boss_overview', 'arena_overview', 'arena_opponents',
+  'arena_leaderboard', 'arena_history', 'arena_duel', 'market_browse', 'market_mine', 'workshop_overview', 'guild_browse',
+  'guild_overview', 'guild_topic_candidates', 'guild_raid_overview', 'guild_war_overview', 'guild_war_match_log',
+])
+export const markDirty = () => document.dispatchEvent(new CustomEvent('ig:state-dirty'))
+
 export async function rpc(fn, args) {
   const { data, error } = await supabase.rpc(fn, args)
+  if (!READ_RPCS.has(fn)) markDirty()
   if (error) throw fromPostgrest(error)
   return data
 }
@@ -31,6 +40,7 @@ async function select(query) {
 /** Edge Function `battle`: {"action":"start"|"turn"|"resolve"|"state", …}. */
 export async function battle(body) {
   const { data, error } = await supabase.functions.invoke('battle', { body })
+  if (body?.action !== 'state') markDirty()
   if (!error) return data
   let payload = null
   try {
@@ -47,7 +57,7 @@ let catalogCache = null
 
 export async function loadCatalog() {
   if (catalogCache) return catalogCache
-  const [classes, abilities, stacks, bases, contracts, rarities, affixes] = await Promise.all([
+  const [classes, abilities, stacks, bases, contracts, rarities, affixes, config] = await Promise.all([
     select(supabase.from('classes').select('*').order('sort')),
     select(supabase.from('abilities').select('*').order('sort')),
     select(supabase.from('stack_defs').select('id, kind, name, description, effect, rarity, max_stack')),
@@ -55,12 +65,13 @@ export async function loadCatalog() {
     select(
       supabase
         .from('contract_defs')
-        .select('id, name, intro, min_level, energy_cost, skill_check, reward, sort, region:regions(id, name, is_open, unlock_level), enemy:enemies(name, title, level, hp, ac, kind)')
+        .select('id, name, intro, min_level, energy_cost, skill_check, reward, sort, region:regions(id, name, is_open, unlock_level), enemy:enemies(name, title, level, hp, ac, kind, xp, gold_min, gold_max, portrait_path)')
         .eq('is_active', true)
         .order('sort'),
     ),
     select(supabase.from('rarities').select('id, name, color, sort').order('sort')),
     select(supabase.from('affix_defs').select('id, name')),
+    select(supabase.from('config').select('key, value').in('key', ['xp_table', 'night_watch_gold_per_hour', 'night_watch_gold_per_level'])).catch(() => []),
   ])
   const names = {}
   for (const x of [...abilities, ...stacks, ...bases]) names[x.id] = x.name
@@ -78,6 +89,8 @@ export async function loadCatalog() {
     affixById: Object.fromEntries(affixes.map((a) => [a.id, a])),
     icons: Object.fromEntries(bases.filter((b) => b.icon_path).map((b) => [b.id, b.icon_path])),
     contracts,
+    xpTable: config.find((r) => r.key === 'xp_table')?.value || [],
+    config: Object.fromEntries(config.map((r) => [r.key, r.value])),
   }
   return catalogCache
 }
@@ -127,6 +140,15 @@ export const saveGambit = (rules, context = 'pve') => rpc('gambit_save', { p_con
 
 export function createCharacter(name, classId, stats) {
   return rpc('character_create', { p_name: name, p_class: classId, p_stats: stats })
+}
+
+export const statAllocate = (points) => rpc('stat_allocate', { p_points: points })
+export const nightWatchStart = (hours) => rpc('night_watch_start', { p_hours: hours })
+export const nightWatchClaim = () => rpc('night_watch_claim')
+export async function guildTag(id) {
+  if (!id) return null
+  const rows = await select(supabase.from('guilds').select('name, tag').eq('id', id).limit(1))
+  return rows[0] || null
 }
 
 export const setPortrait = (path) => rpc('character_profile_update', { p_portrait_path: path })

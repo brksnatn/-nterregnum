@@ -77,3 +77,18 @@ export function itemCard(catalog, item, { footer, className = '' } = {}) {
       h('ul', { class: 'item-lines' }, lines.map((l, i) => h('li', { class: i >= baseLines(base).length ? 'aff' : '' }, l)))),
     footer)
 }
+
+// Yığın (iksir / rün) simgesi: elimizdeki WebP şişelerden en yakını; yoksa boş kutu.
+const STACK_ICON = { iksir_panzehir: 'items/potions/antidote_vial_01.webp' }
+export function stackIcon(catalog, defId, className = 'item-ico') {
+  const def = catalog.stackById[defId]
+  const path = STACK_ICON[defId] || (def?.kind === 'iksir' ? 'items/potions/elixir_vial_01.webp' : null)
+  const box = h('span', { class: `${className} ph-ico`, 'aria-hidden': 'true' })
+  if (path) {
+    const img = h('img', { alt: '', loading: 'lazy', decoding: 'async' })
+    img.addEventListener('error', () => img.remove())
+    img.src = assetUrl(path)
+    box.append(img)
+  }
+  return box
+}

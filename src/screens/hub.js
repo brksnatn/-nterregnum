@@ -1,31 +1,22 @@
-// 3 · Kuzgun Hanı: karakter özeti, kuşanım, Taktik Planı ve kontratlar.
-import { battle, errorText, myGambit, saveGambit, setPortrait } from '../lib/api.js'
+// Kuzgun Hanı (mühürlü kontrat fermanları · Gece Nöbeti · Kelle Ödülü Panosu) ve Karakter Odası
+// (Kuşanım kâğıt bebeği · Statlar · Taktik Planı). Zar, ödül ve kurallar sunucuda; burada yalnızca gösterim.
+import { battle, errorText, myGambit, myItems, nightWatchClaim, nightWatchStart, saveGambit, setPortrait, statAllocate } from '../lib/api.js'
 import { h, mount, nf, setScene, signed, STAT_LABEL, STAT_NAME, STATS, statMod } from '../ui/dom.js'
+import { countdown } from '../ui/hud.js'
+import { summarize } from '../ui/loadout.js'
 import { renderInventory } from './inventory.js'
+import { renderDungeon } from './dungeon.js'
 import { PORTRAITS_PER_CLASS, portrait, portraitLabel, portraitPath } from '../ui/parts.js'
 import { portraitKey } from './create.js'
 
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX']
+const roman = (n) => ROMAN[n - 1] || String(n)
 
-// Savaşta kullanılan maksimum can formülünün yalnızca ÖNİZLEMESİ (kuşanım hariç); gerçeği sunucuda.
-function hpPreview(hitDie, level, con) {
-  const m = statMod(con)
-  let hp = Math.max(1, hitDie + m)
-  for (let l = 2; l <= level; l++) hp += Math.max(1, Math.floor(hitDie / 2) + 1 + m)
-  return hp
+function tabBar(tabs, current, onPick) {
+  return h('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, label]) =>
+    h('button', { type: 'button', role: 'tab', 'aria-selected': String(current === id), class: current === id ? 'on' : '', onclick: () => current !== id && onPick(id) }, label)))
 }
 
-function countdown(iso) {
-  const span = h('span', { class: 'mono' })
-  const paint = () => {
-    const s = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 1000))
-    span.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-  }
-  paint()
-  const timer = setInterval(() => (span.isConnected ? paint() : clearInterval(timer)), 1000)
-  return span
-}
-
-/** Karakter kartı + statlar + kuşanım (Karakter Odası ekranının gövdesi). */
 /** Sınıfın 2 portresi: seçim character_profile_update RPC'siyle sunucu kaydına yazılır. */
 function portraitPicker({ user, c, cls, onSaved }) {
   const box = h('div', { class: 'frame' })
@@ -67,99 +58,137 @@ function portraitPicker({ user, c, cls, onSaved }) {
   return box
 }
 
-function characterColumn({ user, state, catalog }) {
+// --- Karakter Odası · Statlar -------------------------------------------------------------------------------
+async function statsTab(box, { user, state, catalog, onChanged }) {
   const c = state.character
-  const res = state.resources
   const cls = catalog.classById[c.class_id]
-  const portraitPathNow = c.portrait_path || localStorage.getItem(portraitKey(user.id)) || null
-  // Sunucu kaydında portre yoksa yerel seçimi yeniden yazmayı dene (dosya game-assets'e yüklendiyse kabul edilir).
-  if (!c.portrait_path && portraitPathNow) setPortrait(portraitPathNow).catch(() => {})
-
-  // --- Karakter kartı ---
-  const energyPct = Math.round((res.energy / res.energy_max) * 100)
-  const portraitBox = h('div')
-  const drawPortrait = () => {
-    const path = c.portrait_path || portraitPathNow
-    mount(portraitBox, portrait({ className: 'hub-portrait', path, label: cls.name, n: Number(/_(\d+)\./.exec(path || '')?.[1] || 1) }))
+  mount(box, h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Statlar okunuyor…')))
+  const eq = (await myItems()).filter((i) => i.equipped)
+  const pending = Object.fromEntries(STATS.map((k) => [k, 0]))
+  let msg = null
+  let busy = false
+  const draw = () => {
+    const used = STATS.reduce((a, k) => a + pending[k], 0)
+    const left = c.stat_points - used
+    const preview = { ...c }
+    for (const k of STATS) preview[k] = c[k] + pending[k]
+    const s = summarize(catalog, preview, eq)
+    const tiles = STATS.map((k) => {
+      const base = preview[k]
+      const gear = s.stats[k] - base
+      return h('div', { class: `stat-tile${pending[k] ? ' added' : ''}` },
+        h('span', { class: 'abbr' }, STAT_LABEL[k]),
+        h('span', { class: 'name' }, STAT_NAME[k]),
+        h('span', { class: 'num' }, s.stats[k]),
+        h('span', { class: 'mod' }, signed(statMod(s.stats[k]))),
+        h('span', { class: 'gear' }, gear ? `kuşanım ${signed(gear)}` : ''),
+        c.stat_points > 0 && h('div', { class: 'step' },
+          h('button', { type: 'button', class: 'small', disabled: busy || pending[k] <= 0, 'aria-label': `${STAT_NAME[k]} azalt`, onclick: () => { pending[k]--; draw() } }, '−'),
+          h('button', { type: 'button', class: 'small', disabled: busy || left <= 0, 'aria-label': `${STAT_NAME[k]} artır`, onclick: () => { pending[k]++; draw() } }, '+')))
+    })
+    const kv = (k, v) => h('div', { class: 'kv' }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v))
+    mount(box,
+      h('div', { class: 'room-grid' },
+        h('div', { class: 'stack' },
+          h('div', { class: 'frame' },
+            h('h2', null, 'Altı Stat'),
+            c.stat_points > 0 && h('div', { class: 'notice row between' },
+              h('span', null, `Dağıtılacak puan: `, h('strong', { class: 'mono' }, left)),
+              h('span', { class: 'row' },
+                h('button', { type: 'button', class: 'ghost small', disabled: busy || used === 0, onclick: () => { for (const k of STATS) pending[k] = 0; draw() } }, 'Sıfırla'),
+                h('button', { type: 'button', class: 'primary small', disabled: busy || used === 0, onclick: async () => {
+                  busy = true; msg = null; draw()
+                  try {
+                    const points = Object.fromEntries(STATS.filter((k) => pending[k] > 0).map((k) => [k, pending[k]]))
+                    const st = await statAllocate(points)
+                    Object.assign(c, st.character)
+                    for (const k of STATS) pending[k] = 0
+                    msg = { ok: true, text: 'Puanlar dağıtıldı.' }
+                    onChanged?.()
+                  } catch (e) { msg = { ok: false, text: errorText(e) } }
+                  busy = false; draw()
+                } }, 'Puanları onayla'))),
+            msg && h('div', { class: msg.ok ? 'notice' : 'alert', role: msg.ok ? 'status' : 'alert' }, msg.text),
+            h('div', { class: 'stat-grid' }, tiles),
+            h('hr', { class: 'rule' }),
+            h('p', { class: 'serif', style: { margin: 0 } }, h('strong', null, `${cls.passive_name}: `), cls.passive_text))),
+        h('div', { class: 'stack' },
+          h('div', { class: 'frame' },
+            h('h2', null, 'Savaş Değerleri'),
+            kv('Zırh Sınıfı (AC)', s.ac), kv('Azami can', s.hp), kv('İsabet', signed(s.hit)),
+            kv('Hasar', [s.weapon, ...s.extra].join(' + ') + (s.dmgFlat ? ` ${signed(s.dmgFlat)}` : '')),
+            kv('İnisiyatif', signed(s.init)), kv('Kurtarma zarı', signed(s.save)), kv('Zırh delme', s.pierce),
+            h('hr', { class: 'rule' }),
+            kv('Seviye', c.level), kv('Tecrübe', nf.format(c.xp)), kv('Altın', nf.format(c.gold)),
+            h('p', { class: 'muted small', style: { marginTop: '.5rem' } }, 'Önizlemedir; savaştaki değerler sunucuda aynı formülle hesaplanır.')),
+          portraitPicker({ user, c, cls, onSaved: () => onChanged?.() }))))
   }
-  drawPortrait()
-  const picker = portraitPicker({ user, c, cls, onSaved: () => { drawPortrait() } })
-  const left = h(
-    'div',
-    { class: 'stack' },
-    h(
-      'div',
-      { class: 'frame' },
-      portraitBox,
-      h('h2', { style: { margin: '.9rem 0 0', color: 'var(--parchment)', fontSize: '1.6rem' } }, c.name),
-      h('div', { class: 'muted serif' }, `${cls.name} · Seviye ${c.level}`),
-      h('hr', { class: 'rule' }),
-      h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Can (taban, kuşanım hariç)'), h('span', { class: 'v' }, `≈ ${hpPreview(cls.hit_die, c.level, c.con)}`)),
-      h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Altın'), h('span', { class: 'v' }, nf.format(c.gold))),
-      h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Tecrübe (XP)'), h('span', { class: 'v' }, nf.format(c.xp))),
-      c.stat_points > 0 && h('div', { class: 'notice small' }, `${c.stat_points} dağıtılmamış stat puanın var.`),
-      h('div', { class: 'kv', style: { marginTop: '.5rem' } }, h('span', { class: 'k' }, 'Enerji'), h('span', { class: 'v' }, `${res.energy} / ${res.energy_max}`)),
-      h('div', { class: 'bar en', role: 'progressbar', 'aria-valuenow': res.energy, 'aria-valuemax': res.energy_max }, h('i', { style: { width: `${energyPct}%` } })),
-      res.energy_next_at && h('div', { class: 'muted small' }, 'Sonraki enerji: ', countdown(res.energy_next_at)),
-    ),
-    picker,
-    h(
-      'div',
-      { class: 'frame' },
-      h('h2', null, 'Statlar'),
-      h('div', { class: 'stat-table' },
-        STATS.map((k) =>
-          h('div', { class: 'stat-row', style: { gridTemplateColumns: '4.2rem 1fr auto' } },
-            h('span', { class: 'lbl' }, STAT_LABEL[k]),
-            h('span', { class: 'muted small' }, STAT_NAME[k]),
-            h('span', { class: 'val', style: { minWidth: '5rem' } }, c[k], h('span', { class: 'mod' }, signed(statMod(c[k]))))),
-        ),
-      ),
-      h('hr', { class: 'rule' }),
-      h('div', { class: 'small' }, h('strong', { class: 'serif' }, `${cls.passive_name}: `), cls.passive_text),
-    ),
-  )
-
-  return left
+  draw()
 }
 
-export function renderRoom(root, { user, state, catalog, onMap, onHan, onShop, onLogout }) {
+const ROOM_TABS = [['kusanim', 'Kuşanım'], ['statlar', 'Statlar'], ['gambit', 'Taktik Planı']]
+let roomTab = 'kusanim'
+
+export function renderRoom(root, { user, state, catalog, onMap, onHan }) {
   setScene('tavern')
   const c = state.character
-  const gambitBox = h('div', { class: 'frame' }, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'muted small' }, 'Yükleniyor…'))
-  const invBox = h('div', { class: 'frame' })
+  const cls = catalog.classById[c.class_id]
+  const pPath = () => c.portrait_path || localStorage.getItem(portraitKey(user.id)) || null
+  // Sunucu kaydında portre yoksa yerel seçimi yeniden yazmayı dene.
+  if (!c.portrait_path && pPath()) setPortrait(pPath()).catch(() => {})
+  const body = h('div')
+  const tabs = h('div')
+  const fail = (e) => mount(body, h('div', { class: 'alert' }, errorText(e)))
+  const show = (id) => {
+    roomTab = id
+    mount(tabs, tabBar(ROOM_TABS, roomTab, show))
+    if (id === 'kusanim') renderInventory(body, { state, catalog, portraitPath: pPath() }).catch(fail)
+    else if (id === 'statlar') statsTab(body, { user, state, catalog, onChanged: () => document.dispatchEvent(new CustomEvent('ig:state-dirty')) }).catch(fail)
+    else {
+      const box = h('div', { class: 'frame' }, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'muted small' }, 'Yükleniyor…'))
+      mount(body, box)
+      fillGambit(box, c, catalog).catch((e) => mount(box, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'alert' }, errorText(e))))
+    }
+  }
   mount(
     root,
-    h('div', { class: 'page' },
+    h('div', { class: 'page wide' },
       h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Karakter Odası', h('small', null, c.name)),
-        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'), h('button', { class: 'small', onclick: onHan }, 'Kuzgun Hanı'), h('button', { class: 'small', onclick: onShop }, 'Çarşı'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
-      h('div', { class: 'grid-hub' }, characterColumn({ user, state, catalog }), h('div', { class: 'stack' }, invBox, gambitBox))),
+        h('div', { class: 'brand' }, 'Karakter Odası', h('small', null, `${c.name} · ${cls.name} · Seviye ${c.level}`)),
+        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onHan }, 'Kuzgun Hanı'), h('button', { class: 'small ghost', onclick: onMap }, 'Şehir Haritası'))),
+      tabs, body),
   )
-  renderInventory(invBox, { state, catalog }).catch((e) => mount(invBox, h('h2', null, 'Envanter'), h('div', { class: 'alert' }, errorText(e))))
-  fillGambit(gambitBox, c, catalog).catch((e) => mount(gambitBox, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'alert' }, errorText(e))))
+  show(roomTab)
 }
 
-export async function renderHub(root, { user, state, catalog, onBattle, onResume, onReload, onLogout, onMap, onRoom }) {
-  setScene('tavern')
+// --- Kuzgun Hanı ------------------------------------------------------------------------------------------
+const HAN_TABS = [['kontrat', 'Kontrat Fermanları'], ['nobet', 'Gece Nöbeti'], ['kelle', 'Kelle Ödülü Panosu']]
+const DIFF = [['kolay', 'Kolay'], ['dengeli', 'Dengeli'], ['zorlu', 'Zorlu'], ['olumcul', 'Ölümcül']]
+
+/** Zorluk yalnızca bir göstergedir: düşmanın seviyesi ve türü karakter seviyesine göre. */
+function difficulty(enemy, level) {
+  if (!enemy) return DIFF[1]
+  let d = enemy.level - level
+  if (enemy.kind === 'elit') d += 1
+  if (enemy.kind === 'boss' || enemy.kind === 'dunya_bossu') d += 4
+  return d <= -2 ? DIFF[0] : d <= 0 ? DIFF[1] : d <= 2 ? DIFF[2] : DIFF[3]
+}
+
+function contractsTab({ state, catalog, onBattle, onResume, showError }) {
   const c = state.character
   const res = state.resources
-  const msg = h('div', { class: 'alert hidden', role: 'alert' })
-  const showError = (e) => { msg.textContent = errorText(e); msg.classList.remove('hidden') }
-
-  // --- Kontratlar ---
   const open = state.open_battle
-  const contractCards = catalog.contracts.map((k) => {
+  const onWatch = !!state.night_watch
+  const cards = catalog.contracts.map((k) => {
     const lvlNeeded = Math.max(k.min_level, k.region?.unlock_level || 1)
     const locked = !k.region?.is_open || c.level < lvlNeeded
     const noEnergy = res.energy < k.energy_cost
-    const blockReason = open ? 'Önce açık savaşını bitir.' : locked ? `Seviye ${lvlNeeded} gerekir.` : noEnergy ? 'Enerjin yetmiyor.' : ''
+    const blockReason = open ? 'Önce açık savaşını bitir.' : onWatch ? 'Gece Nöbetindeyken savaşa çıkılamaz.' : locked ? `Seviye ${lvlNeeded} gerekir.` : noEnergy ? 'Enerjin yetmiyor.' : ''
     const startBtn = (mode, label, primary) =>
       h('button', {
         class: primary ? 'primary' : '', disabled: !!blockReason, title: blockReason,
         onclick: async (ev) => {
           const btn = ev.currentTarget
-          msg.classList.add('hidden')
           btn.disabled = true
           btn.replaceChildren(h('span', { class: 'spinner' }), 'Hazırlanıyor…')
           try {
@@ -171,61 +200,114 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
           }
         },
       }, label)
+    const [dId, dName] = difficulty(k.enemy, c.level)
+    const e = k.enemy
+    const gold = e && (e.gold_max > e.gold_min ? `${nf.format(e.gold_min)}–${nf.format(e.gold_max)}` : nf.format(e.gold_min || 0))
     const sc = k.skill_check
-    return h(
-      'div',
-      { class: 'contract' },
-      h('div', { class: 'row between' },
-        h('h3', null, k.name),
-        h('div', { class: 'chips' },
-          h('span', { class: 'chip brass' }, `Enerji ${k.energy_cost}`),
-          h('span', { class: `chip${locked ? ' bad' : ''}` }, `Sv. ${lvlNeeded}+`),
-          k.region && h('span', { class: 'chip' }, k.region.name))),
-      h('div', { class: 'intro' }, k.intro),
-      h('div', { class: 'chips' },
-        k.enemy && h('span', { class: 'chip' }, `${k.enemy.name} · Sv.${k.enemy.level} · ${k.enemy.hp} can · AC ${k.enemy.ac}`),
-        sc && h('span', { class: 'chip', title: 'Savaştan önce atılan yetenek zarı' }, `Yetenek zarı: ${STAT_LABEL[sc.stat]} ZZ ${sc.dc}`)),
-      h('div', { class: 'row' },
-        startBtn('canli', 'Canlı Savaş', true),
-        startBtn('gambit', 'Gambit ile Hızlı Çöz', false),
-        blockReason && h('span', { class: 'muted small' }, blockReason)),
-    )
+    return h('article', { class: `ferman${locked ? ' locked' : ''}` },
+      h('div', { class: 'seal', 'aria-hidden': 'true' }, roman(lvlNeeded)),
+      h('div', { class: 'ferman-era' }, k.region?.name || 'Başkent'),
+      h('h3', null, k.name),
+      h('p', { class: 'intro' }, k.intro),
+      h('div', { class: 'ferman-meta' },
+        h('div', { class: 'fm' }, h('span', { class: 'fm-k' }, 'Zorluk'), h('span', { class: `fm-v diff-${dId}` }, dName)),
+        h('div', { class: 'fm' }, h('span', { class: 'fm-k' }, 'Enerji'), h('span', { class: 'fm-v' }, k.energy_cost)),
+        h('div', { class: 'fm' }, h('span', { class: 'fm-k' }, 'Ödül'), h('span', { class: 'fm-v', title: 'Beklenen ödül: tecrübe ve altın aralığı' }, e ? `${nf.format(e.xp)} XP` : '—'), gold && h('span', { class: 'fm-v small' }, `${gold} altın`))),
+      e && h('div', { class: 'foe' }, h('strong', null, e.name), ` · Sv. ${e.level} · ${nf.format(e.hp)} can · AC ${e.ac}`),
+      sc && h('div', { class: 'chips' }, h('span', { class: 'chip', title: 'Savaştan önce atılan yetenek zarı' }, `Yetenek zarı: ${STAT_LABEL[sc.stat]} ZZ ${sc.dc}`), h('span', { class: 'chip' }, `Sv. ${lvlNeeded}+`)),
+      h('div', { class: 'ferman-actions' }, startBtn('canli', 'Canlı Savaş', true), startBtn('gambit', 'Gambit ile Hızlı Çöz', false)),
+      blockReason && h('div', { class: 'ferman-block' }, blockReason))
   })
+  return h('div', { class: 'stack' },
+    open && h('div', { class: 'frame', style: { borderColor: 'var(--amber)' } },
+      h('h2', null, 'Yarım kalmış bir savaşın var'),
+      h('p', { class: 'muted' }, 'Açık savaşı bitirmeden yeni kontrata çıkamazsın.'),
+      h('button', { class: 'primary', onclick: async (ev) => {
+        const b = ev.currentTarget
+        b.disabled = true
+        try { await onResume() } catch (e) { showError(e); b.disabled = false }
+      } }, 'Savaşa dön')),
+    h('p', { class: 'muted serif' }, 'Duvardaki fermanlardan birini seç. Zarlar sunucuda atılır; sonuç ve ganimet sunucudan gelir.'),
+    cards.length ? h('div', { class: 'ferman-grid' }, cards) : h('p', { class: 'muted' }, 'Şu an açık kontrat yok.'))
+}
 
-  const resume = open && h(
-    'div',
-    { class: 'frame', style: { borderColor: 'var(--ember)' } },
-    h('h2', null, 'Yarım kalmış bir savaşın var'),
-    h('p', { class: 'muted' }, 'Açık savaşı bitirmeden yeni kontrata çıkamazsın.'),
-    h('button', { class: 'primary', onclick: async (ev) => {
-      const b = ev.currentTarget
-      b.disabled = true
-      try { await onResume() } catch (e) { showError(e); b.disabled = false }
-    } }, 'Savaşa dön'),
-  )
+function watchTab({ state, catalog, onReload }) {
+  const c = state.character
+  const w = state.night_watch
+  const perHour = Number(catalog.config?.night_watch_gold_per_hour ?? 0) + c.level * Number(catalog.config?.night_watch_gold_per_level ?? 0)
+  const box = h('div', { class: 'frame watch-card' })
+  let hours = 4
+  let busy = false
+  let note = null
+  const draw = () => {
+    if (w) {
+      const ends = new Date(w.ends_at).getTime()
+      const done = Math.min(w.hours, Math.floor((Date.now() - new Date(w.started_at).getTime()) / 3600000))
+      const finished = Date.now() >= ends
+      return mount(box,
+        h('h2', null, 'Gece Nöbeti sürüyor'),
+        h('div', { class: 'watch-lamp' },
+          h('span', { class: 'big' }, finished ? 'Şafak söktü' : countdown(w.ends_at, { done: 'Şafak söktü', onDone: draw })),
+          h('span', { class: 'cap' }, `${w.hours} saatlik nöbet · tamamlanan ${done} saat`)),
+        perHour > 0 && h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Şu ana kadarki tahmini kazanç'), h('span', { class: 'v' }, `${nf.format(done * perHour)} altın`)),
+        h('p', { class: 'muted small' }, 'Nöbetteyken savaşa çıkamazsın. Erken bitirirsen yalnızca tamamlanan saatlerin ödülünü alırsın; ara sıra materyal de bulunur.'),
+        note && h('div', { class: note.ok ? 'notice' : 'alert' }, note.text),
+        h('div', { class: 'row' },
+          h('button', { class: finished ? 'primary' : 'danger', disabled: busy, onclick: async () => {
+            if (!finished && !confirm('Nöbet henüz bitmedi. Şimdi bitirirsen yalnızca tamamlanan saatlerin ödülü verilir. Devam edilsin mi?')) return
+            busy = true; draw()
+            try {
+              const r = await nightWatchClaim()
+              note = { ok: true, text: `${r.hours} saat nöbet tuttun: +${nf.format(r.gold)} altın${r.loot?.length ? `, ${r.loot.length} ganimet` : ''}.` }
+              setTimeout(onReload, 1400)
+            } catch (e) { note = { ok: false, text: errorText(e) } }
+            busy = false; draw()
+          } }, finished ? 'Ödülü al' : 'Nöbeti erken bitir')))
+    }
+    mount(box,
+      h('h2', null, 'Gece Nöbeti'),
+      h('p', { class: 'serif' }, 'Hancı, kapıyı sabaha kadar bekleyecek birini arıyor. Nöbet tuttuğun her saat için altın, şansın varsa mahzenden materyal kazanırsın.'),
+      h('label', null, 'Nöbet süresi'),
+      h('div', { class: 'watch-hours', role: 'radiogroup' }, Array.from({ length: 8 }, (_, i) => i + 1).map((n) =>
+        h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === hours), class: `small${n === hours ? ' on' : ''}`, onclick: () => { hours = n; draw() } }, `${n}s`))),
+      perHour > 0 && h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Tahmini kazanç'), h('span', { class: 'v' }, `${nf.format(hours * perHour)} altın`)),
+      h('p', { class: 'muted small' }, 'Nöbet boyunca kontrata, zindana ya da arenaya çıkamazsın.'),
+      state.open_battle && h('div', { class: 'notice warn' }, 'Önce açık savaşını bitir.'),
+      note && h('div', { class: note.ok ? 'notice' : 'alert' }, note.text),
+      h('button', { class: 'primary', disabled: busy || !!state.open_battle, onclick: async () => {
+        busy = true; note = null; draw()
+        try { await nightWatchStart(hours); onReload() } catch (e) { note = { ok: false, text: errorText(e) }; busy = false; draw() }
+      } }, `${hours} saatlik nöbete başla`))
+  }
+  draw()
+  return box
+}
 
-
-  const right = h(
-    'div',
-    { class: 'stack' },
-    msg,
-    resume,
-    h('div', { class: 'frame' },
-      h('h2', null, 'Kuzgun Hanı · Kontratlar'),
-      h('p', { class: 'muted serif' }, 'Duvardaki fermanlardan birini seç. Zarlar sunucuda atılır; sonuç ve ganimet sunucudan gelir.'),
-      contractCards.length ? contractCards : h('p', { class: 'muted' }, 'Şu an açık kontrat yok.')),
-  )
-
+export async function renderHub(root, { user, state, catalog, onBattle, onResume, onReload, onMap, onRoom, tab = 'kontrat', onTab }) {
+  setScene('tavern')
+  let current = tab
+  const msg = h('div', { class: 'alert hidden', role: 'alert' })
+  const showError = (e) => { msg.textContent = errorText(e); msg.classList.remove('hidden') }
+  const tabs = h('div')
+  const body = h('div')
+  const show = (id) => {
+    current = id
+    onTab?.(id)
+    msg.classList.add('hidden')
+    mount(tabs, tabBar(HAN_TABS, current, show))
+    if (id === 'kontrat') mount(body, contractsTab({ state, catalog, onBattle, onResume, showError }))
+    else if (id === 'nobet') mount(body, watchTab({ state, catalog, onReload }))
+    else renderDungeon(body, { state, character: state.character, catalog, tab: 'kelle', embedded: true, onBattle, onResume }).catch(showError)
+  }
   mount(
     root,
-    h('div', { class: 'page' },
+    h('div', { class: 'page wide' },
       h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Kuzgun Hanı', h('small', null, 'Interregnum')),
-        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'), h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'), h('button', { class: 'ghost small', onclick: onReload }, 'Yenile'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
-      right),
+        h('div', { class: 'brand' }, 'Kuzgun Hanı', h('small', null, 'Fermanlar, nöbetler ve kelle ilanları')),
+        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'), h('button', { class: 'ghost small', onclick: onReload }, 'Yenile'), h('button', { class: 'ghost small', onclick: onMap }, 'Şehir Haritası'))),
+      msg, tabs, body),
   )
-
-  // Asenkron bölümler: hata verirse yalnızca kendi kutusunda gösterilir.
+  show(current)
 }
 
 // --- Taktik Planı düzenleyici (en fazla 5 satır: EĞER koşul İSE aksiyon) --------------------
@@ -257,45 +339,82 @@ async function fillGambit(box, c, catalog) {
   let ctx = 'pve'
   let rules = await myGambit(ctx)
   const abilities = catalog.abilities.filter((a) => a.class_id === c.class_id && a.unlock_level <= c.level)
-  const status = h('span', { class: 'muted small' })
+  const status = h('span', { class: 'muted small', role: 'status' })
+  let dragFrom = null
+  let dirty = false
+  const move = (from, to) => {
+    if (to < 0 || to >= rules.length || from === to) return
+    const [r] = rules.splice(from, 1)
+    rules.splice(to, 0, r)
+    dirty = true
+    draw()
+  }
   const draw = () => {
-    const rows = rules.map((r, i) => {
+    const cards = rules.map((r, i) => {
       const cOpt = CONDS.find((x) => x[0] === r.if.k) || CONDS[0]
       const aOpt = ACTS.find((x) => x[0] === r.then.k) || ACTS[0]
-      const cs = h('select', { onchange: () => { const o = CONDS.find((x) => x[0] === cs.value); r.if = { k: o[0], ...(o[2] ? { v: defaultVal(o[2], abilities) } : {}) }; draw() } },
+      const cs = h('select', { 'aria-label': `${i + 1}. satır koşulu`, onchange: () => { const o = CONDS.find((x) => x[0] === cs.value); r.if = { k: o[0], ...(o[2] ? { v: defaultVal(o[2], abilities) } : {}) }; dirty = true; draw() } },
         CONDS.map(([k, l]) => h('option', { value: k, selected: k === r.if.k }, l)))
-      const as = h('select', { onchange: () => { const o = ACTS.find((x) => x[0] === as.value); r.then = { k: o[0], ...(o[2] ? { v: defaultVal(o[2], abilities) } : {}) }; draw() } },
+      const as = h('select', { 'aria-label': `${i + 1}. satır aksiyonu`, onchange: () => { const o = ACTS.find((x) => x[0] === as.value); r.then = { k: o[0], ...(o[2] ? { v: defaultVal(o[2], abilities) } : {}) }; dirty = true; draw() } },
         ACTS.map(([k, l]) => h('option', { value: k, selected: k === r.then.k }, l)))
-      return h('div', { class: 'gambit-row' },
-        h('span', { class: 'no' }, i + 1),
-        cs, h('span', { class: 'v1' }, valueInput(cOpt[2], r.if.v, abilities, (v) => { r.if.v = v })),
-        as, h('span', { class: 'v2' }, valueInput(aOpt[2], r.then.v, abilities, (v) => { r.then.v = v })))
+      const card = h('div', {
+        class: 'gambit-card', draggable: 'true',
+        ondragstart: (ev) => { dragFrom = i; card.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', String(i)) },
+        ondragend: () => { dragFrom = null; draw() },
+        ondragover: (ev) => {
+          if (dragFrom == null) return
+          ev.preventDefault()
+          const after = ev.offsetY > card.offsetHeight / 2
+          card.classList.toggle('drop-after', after)
+          card.classList.toggle('drop-before', !after)
+        },
+        ondragleave: () => card.classList.remove('drop-after', 'drop-before'),
+        ondrop: (ev) => {
+          ev.preventDefault()
+          if (dragFrom == null) return
+          const after = ev.offsetY > card.offsetHeight / 2
+          let to = i + (after ? 1 : 0)
+          if (dragFrom < to) to -= 1
+          const from = dragFrom
+          dragFrom = null
+          move(from, to)
+        },
+      },
+      h('span', { class: 'gambit-grip', title: 'Sürükleyerek sırala', 'aria-hidden': 'true' }, '⋮⋮'),
+      h('span', { class: 'gambit-no' }, i + 1),
+      h('div', { class: 'gambit-body' },
+        h('span', { class: 'gambit-kw' }, 'EĞER'), cs, h('span', { class: 'v1' }, valueInput(cOpt[2], r.if.v, abilities, (v) => { r.if.v = v; dirty = true })),
+        h('span', { class: 'gambit-kw' }, 'İSE'), as, h('span', { class: 'v2' }, valueInput(aOpt[2], r.then.v, abilities, (v) => { r.then.v = v; dirty = true }))),
+      h('div', { class: 'gambit-tools' },
+        h('button', { type: 'button', class: 'small ghost', disabled: i === 0, 'aria-label': `${i + 1}. satırı yukarı taşı`, onclick: () => move(i, i - 1) }, '↑'),
+        h('button', { type: 'button', class: 'small ghost', disabled: i === rules.length - 1, 'aria-label': `${i + 1}. satırı aşağı taşı`, onclick: () => move(i, i + 1) }, '↓'),
+        h('button', { type: 'button', class: 'small danger', 'aria-label': `${i + 1}. satırı sil`, onclick: () => { rules.splice(i, 1); dirty = true; draw() } }, '×')))
+      return card
     })
     mount(
       box,
       h('h2', null, 'Taktik Planı (Gambit)'),
-      h('div', { class: 'tabs', role: 'tablist' }, [['pve', 'Savaş (PvE)'], ['pvp', 'Arena (PvP)']].map(([id, label]) =>
-        h('button', { role: 'tab', 'aria-selected': String(ctx === id), class: ctx === id ? 'on' : '', onclick: async () => {
-          if (ctx === id) return
-          ctx = id
-          status.textContent = ''
-          try { rules = await myGambit(ctx) } catch (e) { status.textContent = errorText(e) }
-          draw()
-        } }, label))),
-      h('p', { class: 'muted small' }, ctx === 'pvp'
-        ? 'Darağacı Meydanı düelloları bu planla çözülür: hem sen saldırırken hem de başkaları sana meydan okuyunca. Yukarıdan aşağıya ilk uygun satır çalışır; en fazla 5 satır.'
-        : 'Yukarıdan aşağıya ilk uygun satır çalışır; hiçbiri uymazsa temel saldırı yapılır. "Gambit ile Hızlı Çöz" bu planı kullanır. En fazla 5 satır.'),
-      rules.length ? rows : h('p', { class: 'muted small' }, 'Plan boş: Gambit yalnızca temel saldırı yapar.'),
-      h('div', { class: 'row', style: { marginTop: '.5rem' } },
-        h('button', { class: 'small', disabled: rules.length >= 5, onclick: () => { rules.push({ if: { k: 'her_zaman' }, then: { k: 'temel_saldiri' } }); draw() } }, '+ Satır ekle'),
-        h('button', { class: 'small ghost', disabled: rules.length === 0, onclick: () => { rules.pop(); draw() } }, 'Son satırı sil'),
-        h('button', { class: 'small ghost', onclick: () => { rules = recommendedPlan(abilities, c); draw() } }, 'Önerilen plan'),
+      tabBar([['pve', 'Savaş (PvE)'], ['pvp', 'Arena (PvP)']], ctx, async (id) => {
+        if (dirty && !confirm('Kaydedilmemiş değişiklikler var. Yine de geçilsin mi?')) return
+        ctx = id
+        status.textContent = ''
+        try { rules = await myGambit(ctx); dirty = false } catch (e) { status.textContent = errorText(e) }
+        draw()
+      }),
+      h('p', { class: 'muted serif' }, ctx === 'pvp'
+        ? 'Darağacı Meydanı düelloları bu planla çözülür: hem sen saldırırken hem de başkaları sana meydan okuyunca. Yukarıdan aşağıya ilk uygun satır çalışır.'
+        : 'Yukarıdan aşağıya ilk uygun satır çalışır; hiçbiri uymazsa temel saldırı yapılır. "Gambit ile Hızlı Çöz" bu planı kullanır.'),
+      rules.length ? h('div', { class: 'gambit-list' }, cards) : h('p', { class: 'muted' }, 'Plan boş: Gambit yalnızca temel saldırı yapar.'),
+      h('div', { class: 'row', style: { marginTop: '.9rem' } },
+        h('button', { class: 'small', disabled: rules.length >= 5, onclick: () => { rules.push({ if: { k: 'her_zaman' }, then: { k: 'temel_saldiri' } }); dirty = true; draw() } }, `+ Satır ekle (${rules.length}/5)`),
+        h('button', { class: 'small ghost', onclick: () => { rules = recommendedPlan(abilities, c); dirty = true; draw() } }, 'Önerilen plan'),
         h('button', { class: 'primary small', onclick: async (ev) => {
           ev.currentTarget.disabled = true
           status.textContent = 'Kaydediliyor…'
-          try { rules = await saveGambit(rules, ctx); status.textContent = 'Kaydedildi.' } catch (e) { status.textContent = errorText(e) }
+          try { rules = await saveGambit(rules, ctx); dirty = false; status.textContent = 'Kaydedildi.' } catch (e) { status.textContent = errorText(e) }
           draw()
         } }, 'Planı kaydet'),
+        dirty && h('span', { class: 'chip brass' }, 'Kaydedilmedi'),
         status))
   }
   draw()
