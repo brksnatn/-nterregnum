@@ -1,5 +1,5 @@
 -- Interregnum 16: eşya tabanlarına simge yolu (game.item_bases.icon_path).
--- DURUM: UYGULANMADI. Canlı Supabase'e yazma onay kapısı: kullanıcı onayı olmadan uygulanmaz.
+-- DURUM: 2026-12-16 kullanıcı onayıyla canlıya uygulandı (Frankfurt, sürüm 20261216133324); 48/56 taban simgeli.
 -- Yalnızca game şemasında mevcut satırların boş icon_path sütununu doldurur; tablo/sütun eklemez,
 -- public (forum) tablolarına ve malikane-media kovasına dokunmaz. Dosyalar game-assets kovasında
 -- (items/…) bulunmalı; yoksa istemci simgeyi sessizce gizler. Yeniden çalıştırmak zararsızdır.
