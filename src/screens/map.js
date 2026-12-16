@@ -15,13 +15,12 @@ export const LOCATIONS = [
   { id: 'simyaci_zirhci', name: 'Simyacı & Zırhçı Atölyesi', x: 61, y: 20, w: 11, h: 52, open: 'workshop' },
   { id: 'daragaci_meydani', name: 'Darağacı Meydanı', x: 50, y: 73, w: 22, h: 25, scene: 'arena_bg', open: 'arena' },
   { id: 'demirci_saatci', name: 'Demirci & Saatçi Çarşısı', x: 72, y: 58, w: 27, h: 38, open: 'shop' },
-  { id: 'kara_borsa', name: 'Kara Borsa', x: 0, y: 63, w: 18, h: 33,
-    soon: 'Kemerin altındaki tüccarlar kimseye bir şey söylemiyor. Borsa, ancak vakti gelince fısıltıyla açılacak.' },
+  { id: 'kara_borsa', name: 'Kara Borsa', x: 0, y: 63, w: 18, h: 33, open: 'market' },
 ]
 
-export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onWorkshop, onArena, onReload, onLogout }) {
+export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onWorkshop, onArena, onMarket, onReload, onLogout }) {
   setScene(null)
-  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop, arena: onArena }
+  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop, arena: onArena, market: onMarket }
   const spots = LOCATIONS.map((l) =>
     h(
       'button',
@@ -60,7 +59,7 @@ export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop
         h('div', { class: 'citymap-stage' },
           h('img', { src: assetUrl('map/capital.webp'), alt: 'Şehir haritası: sur kapısı, katedral, cemiyet konakları, han, atölyeler, darağacı meydanı, çarşı ve kara borsa', decoding: 'async' }),
           spots)),
-      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Katedral Mahzeni, Sınır Kapısı, Simyacı & Zırhçı Atölyesi, Darağacı Meydanı, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
+      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Katedral Mahzeni, Sınır Kapısı, Simyacı & Zırhçı Atölyesi, Darağacı Meydanı, Kara Borsa, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
     ),
   )
 }

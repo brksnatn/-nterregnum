@@ -381,3 +381,15 @@ table.lb tr.me td { color: var(--brass); font-weight: 600; }
 .rival h3 { margin: 0; color: var(--parchment); }
 .duel + .duel { margin-top: .75rem; }
 .duel .log { max-height: 22rem; overflow: auto; }
+
+/* Kara Borsa */
+.mk-filters { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.mk-f { display: grid; gap: .2rem; }
+.mk-f.grow { flex: 1 1 14rem; }
+.mk-grid { display: grid; gap: 1rem; }
+.mk-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.mk-side { display: grid; gap: .6rem; }
+.mk-mine { display: grid; gap: .5rem; }
+.mk-mine + .mk-mine { margin-top: .75rem; }
+.mk-form { display: grid; gap: .75rem; align-content: start; }
+@media (max-width: 800px) { .mk-row { grid-template-columns: 1fr; } }
