@@ -40,8 +40,8 @@ değişkenleri aktarır. `SUPABASE_` önekini açmak, yanlışlıkla eklenen bir
 | `10_bridge` | Şehir Tellalı duyuruları, herkese açık imza kartı, kozmetikler | uygulandı |
 | `11_tellal_room` | forumda `w-interregnum` kategorisi ve `sehir-tellali` odası (forum verisine INSERT) | uygulandı |
 | `12_fk_indexes` | silme yolundaki 18 yabancı anahtar için indeks (yalnızca `game`, yalnızca `CREATE INDEX`) | uygulandı |
-| `13_starter_by_class` | `character_create`: başlangıç eşyası sınıfa göre, başlangıç iksiri ve kemer (yalnızca o döngü değişir) | **bekliyor** |
-| `14_seed_mvp_content` | MVP içeriği: 18 yetenek, 56 eşya tabanı, affix havuzu, 6 Yadigâr pasifi, ganimet, 11 düşman, 9 kontrat, 5 zindan katı, başlangıç ayarları | **bekliyor** |
+| `13_starter_by_class` | `character_create`: başlangıç eşyası sınıfa göre, başlangıç iksiri ve kemer (yalnızca o döngü değişir) | uygulandı |
+| `14_seed_mvp_content` | MVP içeriği: 18 yetenek, 56 eşya tabanı, affix havuzu, 6 Yadigâr pasifi, ganimet, 11 düşman, 9 kontrat, 5 zindan katı, başlangıç ayarları | uygulandı |
 
 ### Güvenlik modeli
 
