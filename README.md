@@ -40,6 +40,8 @@ değişkenleri aktarır. `SUPABASE_` önekini açmak, yanlışlıkla eklenen bir
 | `10_bridge` | Şehir Tellalı duyuruları, herkese açık imza kartı, kozmetikler | uygulandı |
 | `11_tellal_room` | forumda `w-interregnum` kategorisi ve `sehir-tellali` odası (forum verisine INSERT) | uygulandı |
 | `12_fk_indexes` | silme yolundaki 18 yabancı anahtar için indeks (yalnızca `game`, yalnızca `CREATE INDEX`) | uygulandı |
+| `13_starter_by_class` | `character_create`: başlangıç eşyası sınıfa göre, başlangıç iksiri ve kemer (yalnızca o döngü değişir) | **bekliyor** |
+| `14_seed_mvp_content` | MVP içeriği: 18 yetenek, 56 eşya tabanı, affix havuzu, 6 Yadigâr pasifi, ganimet, 11 düşman, 9 kontrat, 5 zindan katı, başlangıç ayarları | **bekliyor** |
 
 ### Güvenlik modeli
 
@@ -57,11 +59,15 @@ değişkenleri aktarır. `SUPABASE_` önekini açmak, yanlışlıkla eklenen bir
 ### Yerel test
 
 Canlı projeye dokunmadan, boş bir PostgreSQL'de Supabase taklidiyle (`supabase/tests/00_supabase_stub.sql`)
-bütün migrasyonları uygular ve oyun akışlarını uçtan uca dener (`smoke.sql`):
+bütün migrasyonları uygular ve iki test çalıştırır: `smoke.sql` (oyun akışları, seed'siz küçük
+katalogla) ve `seed_check.sql` (MVP içeriği: JSON sözleşmesi, kimlik bütünlüğü, sınıfa göre
+başlangıç kuşanımı, ganimet çekilişleri, her kontrat ve zindan katı baştan sona):
 
 ```bash
 PGHOST=/var/lib/postgresql PGPORT=54329 supabase/tests/run_local.sh
 ```
+
+Savaş motorunun yorumlayacağı JSON alanlarının anlamı `docs/engine-contract.md` içindedir.
 
 ## İstemci (`src/lib/supabase.js`)
 

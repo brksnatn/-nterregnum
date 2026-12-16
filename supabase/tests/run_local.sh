@@ -1,14 +1,28 @@
 #!/usr/bin/env bash
-# Yerel test: boş bir PostgreSQL'de Supabase taklidi + tüm oyun migrasyonları + duman testi.
-# Canlı Supabase'e bağlanmaz. Kullanım: PGHOST=/var/lib/postgresql PGPORT=54329 ./run_local.sh
+# Yerel test: boş bir PostgreSQL'de Supabase taklidi + oyun migrasyonları + testler.
+# Canlı Supabase'e bağlanmaz. Kullanım: PGHOST=/var/lib/postgresql PGPORT=54329 ./run_local.sh [--no-smoke]
+#
+# İki veritabanı kurar:
+#   ig_test : tüm migrasyonlar, *_seed_* HARİÇ  → smoke.sql (kendi küçük kataloğunu ekler)
+#   ig_seed : tüm migrasyonlar                  → seed_check.sql (MVP içeriğini doğrular)
+# --no-smoke yalnızca kurar, test çalıştırmaz.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 export PGUSER="${PGUSER:-postgres}"
-db="${IG_TEST_DB:-ig_test}"
-psql -qX -d postgres -c "drop database if exists $db" -c "create database $db"
-run() { psql -qX -v ON_ERROR_STOP=1 -d "$db" -f "$1" >/dev/null && echo "ok  $(basename "$1")"; }
-run "$here/00_supabase_stub.sql"
-for f in "$here"/../migrations/*.sql; do run "$f"; done
+run() { psql -qX -v ON_ERROR_STOP=1 -d "$1" -f "$2" >/dev/null && echo "ok  $(basename "$2")"; }
+build() { # $1 = veritabanı, $2 = 1 ise seed migrasyonlarını atla
+  psql -qX -d postgres -c "drop database if exists $1" -c "create database $1"
+  run "$1" "$here/00_supabase_stub.sql"
+  for f in "$here"/../migrations/*.sql; do
+    if [ "$2" = 1 ] && [[ "$f" == *_seed_* ]]; then continue; fi
+    run "$1" "$f"
+  done
+}
+filter() { sed -n "/^$/d; s/^psql:[^ ]* NOTICE:  //p; /ERROR\|CONTEXT\|TAMAM/p"; }
+
+build "${IG_TEST_DB:-ig_test}" 1
+build "${IG_SEED_DB:-ig_seed}" 0
 if [ "${1:-}" != "--no-smoke" ]; then
-  psql -X -q -t -A -v ON_ERROR_STOP=1 -d "$db" -f "$here/smoke.sql" 2>&1 | sed -n "/^$/d; s/^psql:[^ ]* NOTICE:  //p; /ERROR\|CONTEXT\|TAMAM/p"; test "${PIPESTATUS[0]}" -eq 0
+  psql -X -q -t -A -v ON_ERROR_STOP=1 -d "${IG_TEST_DB:-ig_test}" -f "$here/smoke.sql" 2>&1 | filter; test "${PIPESTATUS[0]}" -eq 0
+  psql -X -q -t -A -v ON_ERROR_STOP=1 -d "${IG_SEED_DB:-ig_seed}" -f "$here/seed_check.sql" 2>&1 | filter; test "${PIPESTATUS[0]}" -eq 0
 fi
