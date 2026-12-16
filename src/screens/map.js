@@ -24,7 +24,7 @@ export const LOCATIONS = [
     soon: 'Kemerin altındaki tüccarlar kimseye bir şey söylemiyor. Borsa, ancak vakti gelince fısıltıyla açılacak.' },
 ]
 
-export function renderMap(root, { character, onHan, onRoom, onReload, onLogout }) {
+export function renderMap(root, { character, portraitPath, onHan, onRoom, onReload, onLogout }) {
   setScene(null)
   const go = { han: onHan, room: onRoom }
   const spots = LOCATIONS.map((l) =>
@@ -57,14 +57,15 @@ export function renderMap(root, { character, onHan, onRoom, onReload, onLogout }
       h('div', { class: 'topbar' },
         h('div', { class: 'brand' }, 'Interregnum', h('small', null, character ? `${character.name} · Şehir` : 'Şehir')),
         h('div', { class: 'row' },
-          h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
+          h('button', { class: 'avatar-btn', onclick: onRoom, 'aria-label': 'Karakter Odası' },
+            portraitPath && h('img', { src: assetUrl(portraitPath), alt: '' }), h('span', null, 'Karakter Odası')),
           h('button', { class: 'ghost small', onclick: onReload }, 'Yenile'),
           h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
       h('div', { class: 'citymap frame' },
         h('div', { class: 'citymap-stage' },
           h('img', { src: assetUrl('map/capital.webp'), alt: 'Şehir haritası: sur kapısı, katedral, cemiyet konakları, han, atölyeler, darağacı meydanı, çarşı ve kara borsa', decoding: 'async' }),
           spots)),
-      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Parlayan işaretli mekânlar açık; diğerleri yapım aşamasında.'),
+      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
     ),
   )
 }

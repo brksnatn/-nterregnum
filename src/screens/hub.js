@@ -2,7 +2,7 @@
 import { battle, equippedItems, errorText, myGambit, saveGambit, setPortrait } from '../lib/api.js'
 import { h, mount, nf, setScene, signed, STAT_LABEL, STAT_NAME, STATS, statMod } from '../ui/dom.js'
 import { assetUrl } from '../lib/supabase.js'
-import { portrait } from '../ui/parts.js'
+import { PORTRAITS_PER_CLASS, portrait, portraitLabel, portraitPath } from '../ui/parts.js'
 import { portraitKey } from './create.js'
 
 const SLOT_TR = {
@@ -31,6 +31,47 @@ function countdown(iso) {
 }
 
 /** Karakter kartı + statlar + kuşanım (Karakter Odası ekranının gövdesi). */
+/** Sınıfın 2 portresi: seçim character_profile_update RPC'siyle sunucu kaydına yazılır. */
+function portraitPicker({ user, c, cls, onSaved }) {
+  const box = h('div', { class: 'frame' })
+  const status = h('div', { class: 'small muted', role: 'status' })
+  let busy = false
+  const current = () => c.portrait_path || localStorage.getItem(portraitKey(user.id))
+  const draw = () => {
+    mount(
+      box,
+      h('h2', null, 'Portre'),
+      h('div', { class: 'gallery' },
+        Array.from({ length: PORTRAITS_PER_CLASS }, (_, i) => i + 1).map((n) => {
+          const path = portraitPath(c.class_id, n)
+          const on = current() === path
+          return h('button', {
+            type: 'button', class: `pick${on ? ' on' : ''}`, disabled: busy, 'aria-pressed': String(on), 'aria-label': `Portre: ${portraitLabel(path)}`,
+            onclick: async () => {
+              if (on || busy) return
+              busy = true
+              status.textContent = 'Kaydediliyor…'
+              draw()
+              try {
+                await setPortrait(path)
+                c.portrait_path = path
+                localStorage.setItem(portraitKey(user.id), path)
+                status.textContent = 'Portre kaydedildi.'
+                onSaved()
+              } catch (e) {
+                status.textContent = errorText(e)
+              }
+              busy = false
+              draw()
+            },
+          }, portrait({ path, label: cls.name, n }), h('div', { class: 'pick-label small' }, portraitLabel(path)))
+        })),
+      status)
+  }
+  draw()
+  return box
+}
+
 function characterColumn({ user, state, catalog }) {
   const c = state.character
   const res = state.resources
@@ -41,13 +82,20 @@ function characterColumn({ user, state, catalog }) {
 
   // --- Karakter kartı ---
   const energyPct = Math.round((res.energy / res.energy_max) * 100)
+  const portraitBox = h('div')
+  const drawPortrait = () => {
+    const path = c.portrait_path || portraitPathNow
+    mount(portraitBox, portrait({ className: 'hub-portrait', path, label: cls.name, n: Number(/_(\d+)\./.exec(path || '')?.[1] || 1) }))
+  }
+  drawPortrait()
+  const picker = portraitPicker({ user, c, cls, onSaved: () => { drawPortrait() } })
   const left = h(
     'div',
     { class: 'stack' },
     h(
       'div',
       { class: 'frame' },
-      portrait({ className: 'hub-portrait', path: portraitPathNow, label: cls.name, n: Number(/_(\d+)\./.exec(portraitPathNow || '')?.[1] || 1) }),
+      portraitBox,
       h('h2', { style: { margin: '.9rem 0 0', color: 'var(--parchment)', fontSize: '1.6rem' } }, c.name),
       h('div', { class: 'muted serif' }, `${cls.name} · Seviye ${c.level}`),
       h('hr', { class: 'rule' }),
@@ -59,6 +107,7 @@ function characterColumn({ user, state, catalog }) {
       h('div', { class: 'bar en', role: 'progressbar', 'aria-valuenow': res.energy, 'aria-valuemax': res.energy_max }, h('i', { style: { width: `${energyPct}%` } })),
       res.energy_next_at && h('div', { class: 'muted small' }, 'Sonraki enerji: ', countdown(res.energy_next_at)),
     ),
+    picker,
     h(
       'div',
       { class: 'frame' },
@@ -83,14 +132,17 @@ function characterColumn({ user, state, catalog }) {
 
 export function renderRoom(root, { user, state, catalog, onMap, onHan, onLogout }) {
   setScene('tavern')
+  const c = state.character
+  const gambitBox = h('div', { class: 'frame' }, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'muted small' }, 'Yükleniyor…'))
   mount(
     root,
-    h('div', { class: 'page', style: { maxWidth: '520px' } },
+    h('div', { class: 'page' },
       h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Karakter Odası', h('small', null, 'Interregnum')),
-        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'), h('button', { class: 'ghost small', onclick: onHan }, 'Kuzgun Hanı'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
-      characterColumn({ user, state, catalog })),
+        h('div', { class: 'brand' }, 'Karakter Odası', h('small', null, c.name)),
+        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'), h('button', { class: 'small', onclick: onHan }, 'Kuzgun Hanı'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      h('div', { class: 'grid-hub' }, characterColumn({ user, state, catalog }), h('div', { class: 'stack' }, gambitBox))),
   )
+  fillGambit(gambitBox, c, catalog).catch((e) => mount(gambitBox, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'alert' }, errorText(e))))
 }
 
 export async function renderHub(root, { user, state, catalog, onBattle, onResume, onReload, onLogout, onMap, onRoom }) {
@@ -157,7 +209,6 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
     } }, 'Savaşa dön'),
   )
 
-  const gambitBox = h('div', { class: 'frame' }, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'muted small' }, 'Yükleniyor…'))
 
   const right = h(
     'div',
@@ -168,7 +219,6 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
       h('h2', null, 'Kuzgun Hanı · Kontratlar'),
       h('p', { class: 'muted serif' }, 'Duvardaki fermanlardan birini seç. Zarlar sunucuda atılır; sonuç ve ganimet sunucudan gelir.'),
       contractCards.length ? contractCards : h('p', { class: 'muted' }, 'Şu an açık kontrat yok.')),
-    gambitBox,
   )
 
   mount(
@@ -181,7 +231,6 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
   )
 
   // Asenkron bölümler: hata verirse yalnızca kendi kutusunda gösterilir.
-  fillGambit(gambitBox, c, catalog).catch((e) => mount(gambitBox, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'alert' }, errorText(e))))
 }
 
 // Eşya simgesi: veritabanındaki item_bases.icon_path; dosya yoksa hiçbir şey gösterilmez.

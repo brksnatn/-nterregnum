@@ -236,20 +236,30 @@ body[data-scene='arena']::before { background-image: linear-gradient(180deg, rgb
 .citymap-stage { position: relative; line-height: 0; background: #0b0a08; }
 .citymap-stage img { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; }
 .spot {
-  position: absolute; padding: 0; border: 2px solid transparent; border-radius: 10px; background: rgba(0,0,0,0);
-  transition: background .2s, border-color .2s, box-shadow .2s; line-height: 1.2;
+  position: absolute; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; line-height: 1.2;
+  outline: none; -webkit-tap-highlight-color: transparent;
 }
-.spot:hover:not(:disabled), .spot:focus-visible { background: rgba(217,152,63,.16); border-color: var(--ember); box-shadow: 0 0 22px rgba(217,152,63,.45); }
-.spot.open { border-color: rgba(217,152,63,.55); box-shadow: 0 0 18px rgba(217,152,63,.3); animation: glow 2.6s ease-in-out infinite; }
-@keyframes glow { 50% { box-shadow: 0 0 30px rgba(217,152,63,.6); } }
+button.spot, button.spot:hover:not(:disabled), button.spot:active:not(:disabled) { background: none; border: 0; box-shadow: none; transform: none; }
+button.spot:focus-visible { outline: none; }
+/* Üzerine gelince çok hafif sıcak gaz lambası parıltısı; çerçeve/kutu yok. */
+.spot::before {
+  content: ''; position: absolute; inset: -6%; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,196,110,.20) 0%, rgba(255,170,70,.09) 45%, transparent 72%);
+}
+.spot:hover::before, .spot:focus-visible::before { opacity: 1; }
 .spot .plaque {
-  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); white-space: nowrap;
-  font: 600 clamp(.58rem, 1.15vw, .95rem)/1.2 var(--serif); letter-spacing: .06em; color: var(--parchment);
-  background: rgba(14,11,8,.82); border: 1px solid var(--brass-dim); padding: .22em .6em; border-radius: 2px; pointer-events: none;
+  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .2s;
+  font: 600 clamp(.6rem, 1.1vw, .95rem)/1.25 var(--serif); letter-spacing: .05em; color: #3a2c17; text-align: center;
+  background: linear-gradient(180deg, #efe2c0, #d9c690); padding: .25em .75em; border-radius: 3px;
+  box-shadow: 0 0 0 1px #7d6741, 0 4px 12px rgba(0,0,0,.55);
 }
-.spot.open .plaque { border-color: var(--ember); color: #fff1cf; }
-.spot .plaque em { display: block; font-style: normal; font: .75em var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--parchment-dim); }
-@media (prefers-reduced-motion: reduce) { .spot.open { animation: none; } body::before { transition: none; } }
+.spot:hover .plaque, .spot:focus-visible .plaque { opacity: 1; }
+.spot .plaque em { display: block; font: normal .72em var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #6b5330; }
+@media (hover: none) { .spot .plaque { opacity: .92; } } /* dokunmatikte hover yok: etiketler görünür kalır */
+@media (prefers-reduced-motion: reduce) { .spot::before, .spot .plaque { transition: none; } }
+.avatar-btn { display: inline-flex; align-items: center; gap: .5rem; padding: .25rem .75rem .25rem .3rem; }
+.avatar-btn img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: center 20%; border: 1px solid var(--brass); }
 
 /* --- "Yakında Açılıyor" parşömen --- */
 .scroll-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgba(5,4,3,.72); animation: fade .2s; }

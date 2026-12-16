@@ -3,7 +3,7 @@ import './styles.css'
 import { battle, characterState, clearCatalog, errorText, loadCatalog } from './lib/api.js'
 import { supabase } from './lib/supabase.js'
 import { renderBattle } from './screens/battle.js'
-import { renderCreate } from './screens/create.js'
+import { portraitKey, renderCreate } from './screens/create.js'
 import { renderHub, renderRoom } from './screens/hub.js'
 import { renderMap } from './screens/map.js'
 import { renderLogin } from './screens/login.js'
@@ -51,7 +51,7 @@ async function route() {
     }
     const toBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: () => go('han') })
     const nav = { onMap: () => go('map'), onHan: () => go('han'), onRoom: () => go('room'), onReload: route, onLogout: logout }
-    if (view === 'map') return renderMap(root, { character: state.character, ...nav })
+    if (view === 'map') return renderMap(root, { character: state.character, portraitPath: state.character.portrait_path || localStorage.getItem(portraitKey(user.id)), ...nav })
     if (view === 'room') return renderRoom(root, { user, state, catalog, ...nav })
     renderHub(root, {
       user, state, catalog, ...nav,
