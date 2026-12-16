@@ -11,6 +11,25 @@ export const SLOT_NAME = Object.fromEntries(SLOTS)
 export const WEIGHT_NAME = { hafif: 'Hafif zırh', orta: 'Orta zırh', agir: 'Ağır zırh' }
 export const WEIGHT_RANK = { hafif: 1, orta: 2, agir: 3 }
 
+// Slotun ana zanaat materyali (sunucudaki game._item_main_mat ile aynı).
+export const mainMat = (slot) => (['ana_silah', 'yan_el', 'govde', 'baslik'].includes(slot) ? 'demir_parcasi'
+  : ['eldiven', 'cizme', 'pelerin', 'iksir_kemeri'].includes(slot) ? 'deri_parcasi' : 'pirinc_disli')
+
+// Yükseltme seviyesinin savaş bonusu (sunucudaki game._upgrade_affixes ile birebir aynı kural).
+export function upgradeAffixes(slot, isShield, u) {
+  if (!u || u <= 0) return []
+  const one = (id, v) => [{ id, v }]
+  if (slot === 'ana_silah' || (slot === 'yan_el' && !isShield)) return one('hit_p', Math.floor((u + 1) / 2))
+  if (slot === 'govde' || (slot === 'yan_el' && isShield)) return one('ac_p', Math.floor((u + 2) / 3))
+  if (slot === 'baslik' || slot === 'cizme') return one('init_p', Math.floor((u + 1) / 2))
+  if (slot === 'eldiven') return one('pierce_p', Math.floor((u + 2) / 3))
+  if (slot === 'pelerin') return one('save_p', Math.floor((u + 1) / 2))
+  if (slot === 'yuzuk') return one('skill_p', Math.floor((u + 1) / 2))
+  return one('potion_pct', 5 * u)
+}
+const UP_LABEL = { hit_p: 'İsabet', ac_p: 'Zırh Sınıfı', init_p: 'İnisiyatif', pierce_p: 'Zırh delme', save_p: 'Kurtarma zarı', skill_p: 'Yetenek zarı', potion_pct: 'İksir etkisi %' }
+export const upgradeText = (a) => `+${a.v} ${UP_LABEL[a.id] || a.id}`
+
 export const rarityName = (catalog, r) => catalog.rarityById[r]?.name || r
 
 export function affixText(catalog, a) {
@@ -47,7 +66,9 @@ export function itemIcon(catalog, baseId, className = 'item-ico') {
 /** Nadirlik çerçeveli eşya kartı. `item`: { base_id, rarity, affixes, upgrade? }. */
 export function itemCard(catalog, item, { footer, className = '' } = {}) {
   const base = catalog.baseById[item.base_id]
-  const lines = [...baseLines(base), ...(item.affixes || []).map((a) => affixText(catalog, a))]
+  const upl = upgradeAffixes(base.slot, base.is_shield, item.upgrade).map((a) => `Yükseltme: ${upgradeText(a)}`)
+  const sock = item.socket_id ? [`Soket: ${catalog.stackById[item.socket_id]?.name || item.socket_id}`] : []
+  const lines = [...baseLines(base), ...(item.affixes || []).map((a) => affixText(catalog, a)), ...upl, ...sock]
   return h('div', { class: `item-card rar-${item.rarity} ${className}` },
     itemIcon(catalog, item.base_id, 'item-ico lg'),
     h('div', { class: 'item-body' },

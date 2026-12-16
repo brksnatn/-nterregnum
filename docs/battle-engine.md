@@ -34,8 +34,9 @@ kullanmaz. Aynı **anlık görüntü + tohum + canlı eylemler** her zaman aynı
 | Kontra (Haydut) | Kendisine yapılan saldırı ıskalayınca bedava bir temel silah saldırısı (isabet zarıyla). Kontra zincirlenmez; sersemken yapılmaz |
 | Kan Bedeli (Büyücü) | `buy_kan_sunagi` (sv 3): canın %15'i feda edilir (en az 1, ölümcül değil); sonraki **hasar veren yeteneğin** zarları ×2 (temel saldırı tüketmez), 3 tur içinde kullanılmazsa düşer |
 
-Yadigâr pasifleri `engine-contract.md` §5'teki gibidir. Eşya `upgrade` seviyesi (Atölye) ve
-cemiyet binaları bu sürümde savaşı etkilemez.
+Yadigâr pasifleri `engine-contract.md` §5'teki gibidir. Eşya `upgrade` seviyesi (Atölye, migrasyon 19)
+savaş anlık görüntüsüne sunucuda (`game._combatant` → `game._upgrade_affixes`) ek affix olarak eklenir;
+motor yalnızca affix'leri toplar, `upgrade` alanını ayrıca okumaz. Cemiyet binaları bu sürümde savaşı etkilemez.
 
 ## 2. Modlar
 

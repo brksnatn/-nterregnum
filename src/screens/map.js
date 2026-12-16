@@ -12,8 +12,7 @@ export const LOCATIONS = [
   { id: 'cemiyet_konaklari', name: 'Cemiyet Konakları', x: 75, y: 5, w: 22, h: 34,
     soon: 'Cemiyetlerin kapıları henüz davetsiz misafire açılmıyor. Loncalar kurulduğunda ilk sen duyacaksın.' },
   { id: 'kuzgun_hani', name: 'Kuzgun Hanı', x: 23, y: 42, w: 22, h: 29, open: 'han' },
-  { id: 'simyaci_zirhci', name: 'Simyacı & Zırhçı Atölyesi', x: 61, y: 20, w: 11, h: 52,
-    soon: 'Kule atölyesinin kazanları daha yeni kaynamaya başladı. Zırhlar ve karışımlar çok yakında tezgâhta.' },
+  { id: 'simyaci_zirhci', name: 'Simyacı & Zırhçı Atölyesi', x: 61, y: 20, w: 11, h: 52, open: 'workshop' },
   { id: 'daragaci_meydani', name: 'Darağacı Meydanı', x: 50, y: 73, w: 22, h: 25, scene: 'arena_bg',
     soon: 'Meydan kalabalığı hazır, ip ve sahne hazır; yalnızca meydan okuyacak kimse yok. Oyuncu karşılaşmaları yapım aşamasında.' },
   { id: 'demirci_saatci', name: 'Demirci & Saatçi Çarşısı', x: 72, y: 58, w: 27, h: 38, open: 'shop' },
@@ -21,9 +20,9 @@ export const LOCATIONS = [
     soon: 'Kemerin altındaki tüccarlar kimseye bir şey söylemiyor. Borsa, ancak vakti gelince fısıltıyla açılacak.' },
 ]
 
-export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onReload, onLogout }) {
+export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onWorkshop, onReload, onLogout }) {
   setScene(null)
-  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon }
+  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop }
   const spots = LOCATIONS.map((l) =>
     h(
       'button',
@@ -62,7 +61,7 @@ export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop
         h('div', { class: 'citymap-stage' },
           h('img', { src: assetUrl('map/capital.webp'), alt: 'Şehir haritası: sur kapısı, katedral, cemiyet konakları, han, atölyeler, darağacı meydanı, çarşı ve kara borsa', decoding: 'async' }),
           spots)),
-      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Katedral Mahzeni, Sınır Kapısı, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
+      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Katedral Mahzeni, Sınır Kapısı, Simyacı & Zırhçı Atölyesi, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
     ),
   )
 }

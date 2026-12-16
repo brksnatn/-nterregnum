@@ -98,6 +98,12 @@ export const shopSell = (item) => rpc('shop_sell', { p_item: item })
 export const dungeonOverview = () => rpc('dungeon_overview')
 export const bountyBoard = () => rpc('bounty_board')
 export const bossOverview = () => rpc('boss_overview')
+export const workshopOverview = () => rpc('workshop_overview')
+export const itemUpgrade = (id) => rpc('item_upgrade', { p_item: id })
+export const itemReroll = (id, index) => rpc('item_reroll', { p_item: id, p_index: index })
+export const itemSocket = (id, rune) => rpc('item_socket', { p_item: id, p_rune: rune })
+export const runeCraft = (rune) => rpc('rune_craft', { p_rune: rune })
+export const itemSalvage = (ids) => rpc('item_salvage', { p_items: ids })
 
 export const myGambit = async () => {
   const rows = await select(supabase.from('gambits').select('context, rules').eq('context', 'pve'))

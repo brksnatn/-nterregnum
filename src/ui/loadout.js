@@ -2,12 +2,12 @@
 // böylece gösterilen AC / can / hasar zarı savaştakiyle aynı formülden gelir. Önizlemedir; gerçeği sunucudadır.
 import { fighterFromCharacter } from '../../supabase/functions/_shared/engine/fighter.ts'
 import { statMod } from '../../supabase/functions/_shared/engine/rules.ts'
-import { WEIGHT_RANK } from './items.js'
+import { WEIGHT_RANK, upgradeAffixes } from './items.js'
 
 const snapItem = (catalog, it) => {
   const b = catalog.baseById[it.base_id]
   return {
-    id: it.id, slot: it.slot, rarity: it.rarity, upgrade: it.upgrade, affixes: it.affixes || [],
+    id: it.id, slot: it.slot, rarity: it.rarity, upgrade: it.upgrade, affixes: [...(it.affixes || []), ...upgradeAffixes(it.slot, b.is_shield, it.upgrade)],
     legendary: null, socket: it.socket_id ? catalog.stackById[it.socket_id]?.effect ?? null : null,
     base: { id: b.id, armor_weight: b.armor_weight, base_ac: b.base_ac, is_shield: b.is_shield,
             damage_dice: b.damage_dice, damage_stat: b.damage_stat, two_handed: b.two_handed },
