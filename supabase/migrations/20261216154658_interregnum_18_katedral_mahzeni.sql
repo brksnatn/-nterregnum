@@ -1,6 +1,6 @@
 -- Interregnum 18 · Katedral Mahzeni & Sınır Kapısı: kademeli solo zindan, Kelle Ödülü Panosu, Dünya Boss'u.
 --
--- DURUM: HENÜZ CANLIYA UYGULANMADI (kullanıcı onayı bekleniyor).
+-- DURUM: 2026-12-16 kullanıcı onayıyla canlıya uygulandı (Frankfurt, sürüm 20261216154658); işlevler, yetkiler ve RLS doğrulandı.
 -- Yalnızca game şemasına dokunur (public/forum tabloları ve malikane-media kovası değil). Hiçbir tablo silinmez.
 --
 -- Kurallar (hepsi sunucuda; savaşlar mevcut d20 + Gambit motoruyla Edge Function "battle" üzerinden çözülür):
