@@ -7,14 +7,16 @@ import { portraitKey, renderCreate } from './screens/create.js'
 import { renderHub, renderRoom } from './screens/hub.js'
 import { renderMap } from './screens/map.js'
 import { renderShop } from './screens/shop.js'
+import { renderDungeon } from './screens/dungeon.js'
 import { renderLogin } from './screens/login.js'
 import { h, mount, setScene } from './ui/dom.js'
 
 const root = document.getElementById('app')
 let seq = 0 // geç gelen yanıtlar yeni ekranı ezmesin
 let currentUid = null
-let view = 'map' // 'map' | 'han' (Kuzgun Hanı) | 'room' (Karakter Odası) | 'shop' (Demirci & Saatçi Çarşısı)
-const go = (v) => { view = v; route() }
+let view = 'map' // 'map' | 'han' (Kuzgun Hanı) | 'room' (Karakter Odası) | 'shop' (Demirci & Saatçi Çarşısı) | 'dungeon' (Katedral Mahzeni & Sınır Kapısı)
+let dungeonTab = 'solo'
+const go = (v, tab) => { view = v; if (tab) dungeonTab = tab; route() }
 
 const loading = (text = 'Kuzgun Hanı\'nın kapısı açılıyor…') => mount(root, h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), text)))
 
@@ -51,8 +53,12 @@ async function route() {
       return renderCreate(root, { user, catalog, onDone: () => go('map') })
     }
     const toBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: () => go('han') })
-    const nav = { onMap: () => go('map'), onHan: () => go('han'), onRoom: () => go('room'), onShop: () => go('shop'), onReload: route, onLogout: logout }
+    const nav = { onMap: () => go('map'), onHan: () => go('han'), onRoom: () => go('room'), onShop: () => go('shop'), onDungeon: (tab) => go('dungeon', tab), onReload: route, onLogout: logout }
     if (view === 'map') return renderMap(root, { character: state.character, portraitPath: state.character.portrait_path || localStorage.getItem(portraitKey(user.id)), ...nav })
+    if (view === 'dungeon') {
+      const toDungeonBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: () => go('dungeon'), homeLabel: 'Mahzene dön' })
+      return renderDungeon(root, { state, character: state.character, catalog, tab: dungeonTab, ...nav, onBattle: toDungeonBattle, onResume: async () => toDungeonBattle(await battle({ action: 'state' }), null) })
+    }
     if (view === 'shop') return renderShop(root, { character: state.character, catalog, ...nav })
     if (view === 'room') return renderRoom(root, { user, state, catalog, ...nav })
     renderHub(root, {

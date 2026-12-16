@@ -33,8 +33,8 @@ select pg_temp.none($$select c.id from game.classes c
 select pg_temp.ok((select count(*) from game.item_bases) = 56, '14: 56 eşya tabanı');
 select pg_temp.none($$select slot from unnest(enum_range(null::game.equip_slot)) slot
   where not exists (select 1 from game.item_bases b where b.slot = slot)$$, '14: her ekipman slotunda en az bir taban');
-select pg_temp.ok((select count(*) from game.enemies) = 11 and (select count(*) from game.contract_defs) = 9
-                  and (select count(*) from game.dungeon_floors) = 5, '14: 11 düşman, 9 kontrat, 5 zindan katı');
+select pg_temp.ok((select count(*) from game.enemies) = 18 and (select count(*) from game.contract_defs) = 9
+                  and (select count(*) from game.dungeon_floors) = 10, '14+18: 18 düşman, 9 kontrat, 10 zindan katı');
 
 -- 2 · JSON sözleşmesi (docs/engine-contract.md) -----------------------------------------
 create function pg_temp.dice_ok(p text) returns boolean language sql immutable as $$
@@ -227,8 +227,8 @@ begin
     reset role;
     raise notice 'ok  14: zindan kat % başlat → zafer', f.floor;
   end loop;
-  if (select dungeon_floor from game.characters where user_id = v_uid) <> 5 then
-    raise exception 'BEKLENTI TUTMADI: zindan 5. kata ilerlemedi';
+  if (select dungeon_floor from game.characters where user_id = v_uid) <> 10 then
+    raise exception 'BEKLENTI TUTMADI: zindan 10. kata ilerlemedi';
   end if;
 end $$;
 

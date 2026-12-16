@@ -7,10 +7,8 @@ import { showScroll } from '../ui/scroll.js'
 // Konumlar haritanın yüzdesi olarak: x/y = sol-üst köşe, w/h = boyut (2560×1440 görsele göre).
 // `open` mekânlar ekran adına gider; diğerlerinde `soon` metni parşömen penceresinde gösterilir.
 export const LOCATIONS = [
-  { id: 'sinir_kapisi', name: 'Sınır Kapısı', x: 14, y: 20, w: 17, h: 24, scene: 'battle_bg',
-    soon: 'Surların dışında kontratlar ve seferler seni bekleyecek. Kapı nöbetçileri henüz mühürlerini çözmedi.' },
-  { id: 'katedral_mahzeni', name: 'Katedral Mahzeni', x: 44, y: 4, w: 17, h: 46,
-    soon: 'Mahzenin merdivenleri taş kapıyla kapalı. Rahipler, aşağıda uyuyanları uyandırmadan önce ayini tamamlıyor.' },
+  { id: 'sinir_kapisi', name: 'Sınır Kapısı', x: 14, y: 20, w: 17, h: 24, scene: 'battle_bg', open: 'dungeon', tab: 'boss' },
+  { id: 'katedral_mahzeni', name: 'Katedral Mahzeni', x: 44, y: 4, w: 17, h: 46, open: 'dungeon', tab: 'solo' },
   { id: 'cemiyet_konaklari', name: 'Cemiyet Konakları', x: 75, y: 5, w: 22, h: 34,
     soon: 'Cemiyetlerin kapıları henüz davetsiz misafire açılmıyor. Loncalar kurulduğunda ilk sen duyacaksın.' },
   { id: 'kuzgun_hani', name: 'Kuzgun Hanı', x: 23, y: 42, w: 22, h: 29, open: 'han' },
@@ -23,9 +21,9 @@ export const LOCATIONS = [
     soon: 'Kemerin altındaki tüccarlar kimseye bir şey söylemiyor. Borsa, ancak vakti gelince fısıltıyla açılacak.' },
 ]
 
-export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onReload, onLogout }) {
+export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onReload, onLogout }) {
   setScene(null)
-  const go = { han: onHan, room: onRoom, shop: onShop }
+  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon }
   const spots = LOCATIONS.map((l) =>
     h(
       'button',
@@ -36,7 +34,7 @@ export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop
         'aria-label': l.open ? l.name : `${l.name} (yakında açılıyor)`,
         onclick: (ev) =>
           l.open
-            ? go[l.open]()
+            ? go[l.open](l.tab)
             : showScroll({
                 title: l.name,
                 text: l.soon,
@@ -64,7 +62,7 @@ export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop
         h('div', { class: 'citymap-stage' },
           h('img', { src: assetUrl('map/capital.webp'), alt: 'Şehir haritası: sur kapısı, katedral, cemiyet konakları, han, atölyeler, darağacı meydanı, çarşı ve kara borsa', decoding: 'async' }),
           spots)),
-      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
+      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Katedral Mahzeni, Sınır Kapısı, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
     ),
   )
 }

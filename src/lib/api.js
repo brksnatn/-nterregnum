@@ -95,6 +95,9 @@ export const beltSet = (pos, def) => rpc('belt_set', { p_pos: pos, p_def: def })
 export const shopOffers = () => rpc('shop_offers')
 export const shopBuy = (offer, qty = 1) => rpc('shop_buy', { p_offer: offer, p_qty: qty })
 export const shopSell = (item) => rpc('shop_sell', { p_item: item })
+export const dungeonOverview = () => rpc('dungeon_overview')
+export const bountyBoard = () => rpc('bounty_board')
+export const bossOverview = () => rpc('boss_overview')
 
 export const myGambit = async () => {
   const rows = await select(supabase.from('gambits').select('context, rules').eq('context', 'pve'))

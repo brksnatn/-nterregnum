@@ -336,3 +336,22 @@ button.spot:focus-visible { outline: none; }
 .delta.down { color: var(--blood-bright); }
 .belt-slot { display: grid; gap: .2rem; }
 @media (max-width: 700px) { .bag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* Katedral Mahzeni & Sınır Kapısı */
+.floor-now .big { font-family: var(--serif); font-size: 1.25rem; color: var(--parchment); }
+.floor-now .bar { margin-top: .6rem; }
+.contract.floor.locked { opacity: .6; }
+.contract.cleared h3::after { content: ' ✓'; color: #a8c795; }
+.foe-row { display: grid; gap: .3rem; padding: .35rem 0; border-top: 1px solid var(--iron); }
+.foe-name { font-family: var(--serif); color: var(--parchment); }
+.reward-box { display: grid; gap: .3rem; }
+.hint { padding: .5rem .7rem; border-left: 3px solid var(--brass-dim); background: rgba(180,145,90,.08); }
+.boss-now { display: grid; gap: .7rem; }
+.boss-bar { height: 18px; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li + li { margin-top: .4rem; }
+table.lb { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.lb th, table.lb td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--iron); }
+table.lb .num { text-align: right; font-variant-numeric: tabular-nums; }
+table.lb tr.me td { color: var(--brass); font-weight: 600; }

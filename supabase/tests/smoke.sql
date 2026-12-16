@@ -268,8 +268,9 @@ select game.svc_battle_commit(:'b4', 0, null, '[]', 4, 'yenilgi', 300) \g /dev/n
 select (game.svc_battle_start(:'u1', 'boss', :'boss', 'canli') ->> 'battle_id') as b5 \gset
 select pg_temp.ok((game.svc_battle_commit(:'b5', 0, null, '[]', 6, 'zafer', 5000) -> 'rewards' ->> 'applied')::int = 700, 'hasar kalan cana kırpıldı');
 select pg_temp.expect(format($$select game.svc_battle_start(%L, 'boss', %L, 'canli')$$, :'u1', :'boss'), 'IG_BOSS');
-select game.svc_boss_finalize(:'boss') ->> 'status' as boss_status \gset
-select pg_temp.ok(:'boss_status' = 'dusuruldu', 'boss düştü');
+-- Migrasyon 18: boss düşünce ödüller otomatik dağıtılır (tetikleyici); elle finalize ikinci kez 'already' döner.
+select status as boss_status from game.world_bosses where id = :'boss' \gset
+select pg_temp.ok(:'boss_status' = 'dusuruldu' and (select finalized_at is not null from game.world_bosses where id = :'boss'), 'boss düştü ve otomatik kapandı');
 select pg_temp.ok((game.svc_boss_finalize(:'boss') ->> 'already')::boolean, 'finalize idempotent');
 reset role;
 select pg_temp.ok((select title_id is null from game.characters where user_id = :'u1')

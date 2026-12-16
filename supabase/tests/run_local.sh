@@ -27,6 +27,7 @@ if [ "${1:-}" != "--no-smoke" ]; then
   psql -X -q -t -A -v ON_ERROR_STOP=1 -d "${IG_TEST_DB:-ig_test}" -f "$here/smoke.sql" 2>&1 | filter; test "${PIPESTATUS[0]}" -eq 0
   psql -X -q -t -A -v ON_ERROR_STOP=1 -d "${IG_SEED_DB:-ig_seed}" -f "$here/seed_check.sql" 2>&1 | filter; test "${PIPESTATUS[0]}" -eq 0
   psql -X -q -t -A -v ON_ERROR_STOP=1 -d "${IG_SEED_DB:-ig_seed}" -f "$here/shop.sql" 2>&1 | filter; test "${PIPESTATUS[0]}" -eq 0
+  psql -X -q -t -A -v ON_ERROR_STOP=1 -d "${IG_SEED_DB:-ig_seed}" -f "$here/katedral.sql" 2>&1 | filter; test "${PIPESTATUS[0]}" -eq 0
   if [ "${1:-}" != "--no-e2e" ]; then
     IG_SEED_DB="${IG_SEED_DB:-ig_seed}" "${NODE:-node}" "$here/engine_e2e.ts" | sed -n '/TAMAM/p'; test "${PIPESTATUS[0]}" -eq 0
   fi

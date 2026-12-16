@@ -11,7 +11,7 @@ const RESULT = {
   beraberlik: { cls: '', title: 'BERABERLİK', sub: 'Sis iki tarafı da yuttu; tur sınırı doldu.' },
 }
 
-export function renderBattle(root, { resp, title, catalog, onHome }) {
+export function renderBattle(root, { resp, title, catalog, onHome, homeLabel = 'Hana dön' }) {
   setScene(resp.kind === 'arena' ? 'arena' : 'battle') // sahne: Dış Sur (kontrat) ya da Darağacı Meydanı (PvP)
   let view = resp.view
   let status = resp.status
@@ -87,13 +87,13 @@ export function renderBattle(root, { resp, title, catalog, onHome }) {
       h('div', { class: `banner ${r.cls}` },
         h('h2', null, r.title), h('div', { class: 'muted' }, r.sub),
         body.length ? h('div', { class: 'rewards' }, body) : null,
-        h('div', { style: { marginTop: '.9rem' } }, h('button', { class: 'primary', onclick: onHome }, 'Hana dön'))),
+        h('div', { style: { marginTop: '.9rem' } }, h('button', { class: 'primary', onclick: onHome }, homeLabel))),
     )
   }
 
   function drawActions() {
     if (status === 'bitti') {
-      return mount(actions, h('h2', null, 'Savaş bitti'), h('p', { class: 'muted small' }, 'Günlüğü kaydırarak savaşı baştan okuyabilirsin.'), h('button', { class: 'primary', onclick: onHome }, 'Hana dön'))
+      return mount(actions, h('h2', null, 'Savaş bitti'), h('p', { class: 'muted small' }, 'Günlüğü kaydırarak savaşı baştan okuyabilirsin.'), h('button', { class: 'primary', onclick: onHome }, homeLabel))
     }
     const A = view.A
     const mine = catalog.abilities.filter((a) => a.class_id === A.sinif).sort((a, b) => a.unlock_level - b.unlock_level)
@@ -139,7 +139,7 @@ export function renderBattle(root, { resp, title, catalog, onHome }) {
     h('div', { class: 'page' },
       h('div', { class: 'topbar' },
         h('div', { class: 'brand' }, title || KIND_TR[resp.kind] || 'Savaş', h('small', null, `${KIND_TR[resp.kind] || 'Savaş'} · ${resp.mode === 'canli' ? 'Canlı' : 'Gambit'}`)),
-        h('button', { class: 'ghost small', onclick: onHome, disabled: false }, 'Hana dön')),
+        h('button', { class: 'ghost small', onclick: onHome, disabled: false }, homeLabel)),
       errBox, bannerBox, arena,
       h('div', { class: 'battle-main' },
         h('div', { class: 'frame' }, h('h2', null, 'Savaş günlüğü'), logBox),
@@ -162,6 +162,10 @@ async function rewardLines(r, catalog) {
   if (!r || typeof r !== 'object') return []
   const lines = []
   const line = (k, v) => h('div', { class: 'kv' }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v))
+  if (r.applied != null && r.boss_hp != null) {
+    lines.push(line('Boss\'a verilen hasar', nf.format(r.applied)))
+    lines.push(line('Boss\'un kalan canı', r.defeated ? 'Düştü!' : nf.format(r.boss_hp)))
+  }
   if (r.xp) lines.push(line('Tecrübe', `+${nf.format(r.xp)} XP`))
   if (r.gold) lines.push(line('Altın', `+${nf.format(r.gold)}`))
   if (r.level?.level_up > 0) lines.push(line('Seviye atladın!', `Sv. ${r.level.level}`))
