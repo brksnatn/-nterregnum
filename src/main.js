@@ -1,0 +1,71 @@
+// Interregnum MVP ön yüzü: giriş → (karakter oluşturma) → Kuzgun Hanı → savaş.
+import './styles.css'
+import { battle, characterState, clearCatalog, errorText, loadCatalog } from './lib/api.js'
+import { supabase } from './lib/supabase.js'
+import { renderBattle } from './screens/battle.js'
+import { renderCreate } from './screens/create.js'
+import { renderHub } from './screens/hub.js'
+import { renderLogin } from './screens/login.js'
+import { h, mount } from './ui/dom.js'
+
+const root = document.getElementById('app')
+let seq = 0 // geç gelen yanıtlar yeni ekranı ezmesin
+let currentUid = null
+
+const loading = (text = 'Kuzgun Hanı\'nın kapısı açılıyor…') => mount(root, h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), text)))
+
+async function logout() {
+  clearCatalog()
+  await supabase.auth.signOut()
+}
+
+function fatal(e, user) {
+  mount(root, h('div', { class: 'login-wrap' }, h('div', { class: 'frame login-card' },
+    h('h2', null, 'Bir şeyler ters gitti'),
+    h('div', { class: 'alert' }, errorText(e)),
+    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => route() }, 'Tekrar dene'), user && h('button', { class: 'ghost', onclick: logout }, 'Çıkış')))))
+}
+
+async function route() {
+  const my = ++seq
+  const { data } = await supabase.auth.getSession()
+  const user = data.session?.user
+  currentUid = user?.id ?? null
+  if (!user) return renderLogin(root)
+  loading()
+  try {
+    const [state, catalog] = await Promise.all([characterState(), loadCatalog()])
+    if (my !== seq) return
+    if (!state.can_play) {
+      return mount(root, h('div', { class: 'login-wrap' }, h('div', { class: 'frame login-card' },
+        h('h2', null, 'Kapılar kapalı'),
+        h('p', null, 'Hesabın şu an oyuna giremiyor: forum onayın bekleniyor, hesabın kısıtlanmış ya da oyun bakımda olabilir.'),
+        h('button', { class: 'ghost', onclick: logout }, 'Çıkış'))))
+    }
+    if (!state.character) {
+      return renderCreate(root, { user, catalog, onDone: route })
+    }
+    const toBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: route })
+    renderHub(root, {
+      user, state, catalog,
+      onBattle: toBattle,
+      onResume: async () => toBattle(await battle({ action: 'state' }), null),
+      onReload: route,
+      onLogout: logout,
+    })
+  } catch (e) {
+    if (my === seq) fatal(e, user)
+  }
+}
+
+document.addEventListener('ig:logout', logout)
+
+// Not: onAuthStateChange içinde doğrudan Supabase çağrısı yapılmaz (kilitlenme riski) → setTimeout.
+supabase.auth.onAuthStateChange((event, session) => {
+  const uid = session?.user?.id ?? null
+  if (event === 'SIGNED_OUT' || (['SIGNED_IN', 'INITIAL_SESSION'].includes(event) && uid !== currentUid)) {
+    setTimeout(route, 0)
+  }
+})
+
+route()

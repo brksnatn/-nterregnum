@@ -88,6 +88,25 @@ Edge Function **dağıtıldı** (`battle`, motor `d20-1.0.0`):
 doğrulanır); ek sır gerekmez. İstemciden `supabase.functions.invoke('battle', { body })` ile
 çağrılır (oturum anahtarını supabase-js kendisi ekler).
 
+## Ön yüz (MVP) — yerel çalıştırma
+
+Vanilla JS + Vite; dört ekran: **Giriş** (e-posta/şifre, forumla aynı Auth), **Karakter oluşturma**
+(isim, 6 sınıf, 27 puanlık stat dağıtımı, portre galerisi), **Kuzgun Hanı** (karakter özeti, kuşanım,
+Taktik Planı düzenleyici, kontratlar) ve **Savaş** (canlı hamle seçimi ya da "Gambit ile Hızlı Çöz",
+zar çipli savaş günlüğü). Zar, hasar, ganimet ve enerji istemcide hesaplanmaz; her şey `battle`
+Edge Function'ından ve `game.*` RPC'lerinden gelir.
+
+```bash
+npm install
+cp .env.example .env.local      # VITE_SUPABASE_ANON_KEY değerini doldur (yalnızca anon/publishable anahtar)
+npm run dev                     # http://localhost:5173
+```
+
+- Portreler `game-assets/portraits/<sınıf>_<1-3>.webp` yolundan yüklenir (ör. `sovalye_1.webp`);
+  dosya yoksa CSS ile çizilmiş gotik yer tutucu görünür. Seçim şimdilik tarayıcıda saklanır; dosya
+  yüklenince `character_profile_update` sunucuda kaydeder.
+- Seviye 1 karakterde yalnızca 1. seviye yeteneği kullanılabilir; diğerleri Sv. 3 ve 5'te açılır.
+
 ## İstemci (`src/lib/supabase.js`)
 
 - `supabase`: varsayılan şema `game` (`supabase.from('characters')` → `game.characters`).
