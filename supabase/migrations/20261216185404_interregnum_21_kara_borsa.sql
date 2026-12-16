@@ -1,7 +1,7 @@
 -- Interregnum 21 · Kara Borsa (Oyuncu Müzayede Evi): zanaat materyali/rün ilanları, okuma/filtre RPC'si,
 -- "İlanlarım & Tekliflerim" RPC'si ve çanta kontrolü.
 --
--- DURUM: HENÜZ CANLIYA UYGULANMADI (kullanıcı onayı bekleniyor).
+-- DURUM: 2026-12-16 kullanıcı onayıyla canlıya uygulandı (Frankfurt, sürüm 20261216185404); işlevler, yetkiler ve kısıt doğrulandı.
 -- Yalnızca game şemasına dokunur (public/forum tabloları ve malikane-media kovası değil). Hiçbir tablo silinmez.
 --
 -- Zaten var olanlar (migrasyon 07): game.auctions / auction_bids, eşya ilanı (market_list: yalnızca çantadaki,
