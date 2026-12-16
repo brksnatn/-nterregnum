@@ -2,7 +2,7 @@
 
 `game.abilities.effect`, `game.enemies.attacks / traits`, `game.stack_defs.effect`,
 `game.affix_defs` kimlikleri ve `game.legendary_passives.rule_key` alanlarını **savaş motoru**
-(Adım 2, TypeScript) yorumlar. Veritabanı yalnızca JSON'un biçimini doğrular; anlamı bu belge
+(`supabase/functions/_shared/engine/`, ayrıntılar ve yorumlar: [`battle-engine.md`](battle-engine.md)) yorumlar. Veritabanı yalnızca JSON'un biçimini doğrular; anlamı bu belge
 tanımlar. Seed (`14_seed_mvp_content`) bu sözleşmeye göre yazılmıştır; motor da aynısını uygular.
 Bir alan eklemek şema değişikliği değil, bu belgeye ve motora bir satır eklemektir.
 
@@ -44,7 +44,7 @@ saldırıları Dezavantajlı).
 | `zehir`, `kanama`, `yaniyor` | Tur başı `dice` hasarı; direnç varsa yarısı. |
 | `sersem` | Etkilenen sıradaki eylemini kaybeder. |
 | `susturma` | Sınıf yeteneği ve özel saldırı kullanamaz; temel saldırı ve iksir serbest. |
-| `lanet` | İyileşmez; kurtarma zarlarında -1. |
+| `lanet` | İyileşmez; kurtarma zarlarında -1. Saf iyileştirme (iyileştirme yeteneği, can iksiri) bu sırada seçilemez. |
 | `isaretli` | Ona yapılan saldırıların isabeti +2. |
 
 ## 2. Düşman

@@ -42,6 +42,7 @@ değişkenleri aktarır. `SUPABASE_` önekini açmak, yanlışlıkla eklenen bir
 | `12_fk_indexes` | silme yolundaki 18 yabancı anahtar için indeks (yalnızca `game`, yalnızca `CREATE INDEX`) | uygulandı |
 | `13_starter_by_class` | `character_create`: başlangıç eşyası sınıfa göre, başlangıç iksiri ve kemer (yalnızca o döngü değişir) | uygulandı |
 | `14_seed_mvp_content` | MVP içeriği: 18 yetenek, 56 eşya tabanı, affix havuzu, 6 Yadigâr pasifi, ganimet, 11 düşman, 9 kontrat, 5 zindan katı, başlangıç ayarları | uygulandı |
+| `15_stack_take_fix` | `game._stack_take`: yığının son adedi alınırken `stacks_qty_chk` ihlali düzeltmesi (yalnızca bu fonksiyon, `CREATE OR REPLACE`) | **onay bekliyor** (dosya adı canlıya uygulanınca canlı sürüme eşitlenecek) |
 
 ### Güvenlik modeli
 
@@ -67,7 +68,23 @@ başlangıç kuşanımı, ganimet çekilişleri, her kontrat ve zindan katı ba�
 PGHOST=/var/lib/postgresql PGPORT=54329 supabase/tests/run_local.sh
 ```
 
+Seed'li veritabanında ayrıca `engine_e2e.ts` savaş motorunu gerçek `svc_battle_*` fonksiyonlarına
+karşı uçtan uca çalıştırır (Node ≥ 22.6 gerekir; `--no-e2e` ile atlanır).
+
 Savaş motorunun yorumlayacağı JSON alanlarının anlamı `docs/engine-contract.md` içindedir.
+
+## Savaş motoru ve Edge Function `battle`
+
+`supabase/functions/` altında: d20 + Taktik Planı (Gambit) motoru, canlı sıra tabanlı mod,
+okunur JSON savaş günlüğü ve `svc_battle_start/load/commit` akışını yürüten Edge Function.
+Kurallar, yorumlar, istek/yanıt biçimi ve dağıtım notları: [`docs/battle-engine.md`](docs/battle-engine.md).
+
+```bash
+npm run test:engine          # motor + servis + HTTP işleyici birim testleri (Node ≥ 22.6)
+```
+
+Edge Function henüz **dağıtılmadı** (onay bekliyor). Dağıtımda `verify_jwt = false`
+(kullanıcı kodda doğrulanır); ek sır gerekmez.
 
 ## İstemci (`src/lib/supabase.js`)
 

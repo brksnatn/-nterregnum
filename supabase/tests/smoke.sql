@@ -359,4 +359,13 @@ select pg_temp.ok((select count(*) from game.characters where user_id = :'u1') =
 select pg_temp.ok((select rank = 'ustat' from game.guild_members where char_id = :'c2'), 'Üstatlık devredildi');
 select pg_temp.ok((select current_bid is null from game.auctions where id = :'a2'), 'silinen teklif sahibinin teklifi düştü');
 
+-- 15 · Yığının tamamı alınabilir (stacks_qty_chk ihlali yok) ----------------------------
+select game._stack_add(:'c2', 'demir', 3) \g /dev/null
+select pg_temp.ok(game._stack_take(:'c2', 'demir', (select qty from game.stacks where owner_id = :'c2' and def_id = 'demir')) = 0,
+                  '15: yığının son adedi alınabilir (0 döner)');
+select pg_temp.ok(not exists (select 1 from game.stacks where owner_id = :'c2' and def_id = 'demir'), '15: boşalan yığın satırı silindi');
+select game._stack_add(:'c2', 'demir', 3) \g /dev/null
+select pg_temp.ok(game._stack_take(:'c2', 'demir', 1) = 2, '15: kısmi alma kalan adedi döndürür');
+select pg_temp.expect(format($$select game._stack_take(%L, 'demir', 5)$$, :'c2'), 'IG_STACK');
+
 select 'DUMAN TESTI TAMAM' as sonuc;
