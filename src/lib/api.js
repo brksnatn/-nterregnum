@@ -47,11 +47,11 @@ let catalogCache = null
 
 export async function loadCatalog() {
   if (catalogCache) return catalogCache
-  const [classes, abilities, stacks, bases, contracts] = await Promise.all([
+  const [classes, abilities, stacks, bases, contracts, rarities, affixes] = await Promise.all([
     select(supabase.from('classes').select('*').order('sort')),
     select(supabase.from('abilities').select('*').order('sort')),
-    select(supabase.from('stack_defs').select('id, kind, name, description, effect')),
-    select(supabase.from('item_bases').select('id, name, slot, icon_path')),
+    select(supabase.from('stack_defs').select('id, kind, name, description, effect, rarity, max_stack')),
+    select(supabase.from('item_bases').select('*')),
     select(
       supabase
         .from('contract_defs')
@@ -59,6 +59,8 @@ export async function loadCatalog() {
         .eq('is_active', true)
         .order('sort'),
     ),
+    select(supabase.from('rarities').select('id, name, color, sort').order('sort')),
+    select(supabase.from('affix_defs').select('id, name')),
   ])
   const names = {}
   for (const x of [...abilities, ...stacks, ...bases]) names[x.id] = x.name
@@ -69,6 +71,11 @@ export async function loadCatalog() {
     abilityById: Object.fromEntries(abilities.map((a) => [a.id, a])),
     stacks,
     names,
+    bases,
+    baseById: Object.fromEntries(bases.map((b) => [b.id, b])),
+    stackById: Object.fromEntries(stacks.map((d) => [d.id, d])),
+    rarityById: Object.fromEntries(rarities.map((r) => [r.id, r])),
+    affixById: Object.fromEntries(affixes.map((a) => [a.id, a])),
     icons: Object.fromEntries(bases.filter((b) => b.icon_path).map((b) => [b.id, b.icon_path])),
     contracts,
   }
@@ -77,9 +84,17 @@ export async function loadCatalog() {
 
 export const clearCatalog = () => { catalogCache = null }
 
-// Karakterin kuşandığı eşyalar (RLS: yalnızca kendi satırları).
-export const equippedItems = () =>
-  select(supabase.from('items').select('id, base_id, slot, rarity, upgrade').eq('equipped', true))
+// --- Envanter ve NPC dükkânı (sunucu otoriteli: fiyat, nadirlik, kural denetimi RPC'lerde) ------
+export const myItems = () =>
+  select(supabase.from('items').select('id, base_id, slot, rarity, item_level, affixes, upgrade, socket_id, bound_at, equipped, listed'))
+export const myStacks = () => select(supabase.from('stacks').select('def_id, qty'))
+export const myBelt = () => select(supabase.from('belt').select('pos, def_id'))
+export const equipItem = (id) => rpc('equip', { p_item: id })
+export const unequipSlot = (slot) => rpc('unequip', { p_slot: slot })
+export const beltSet = (pos, def) => rpc('belt_set', { p_pos: pos, p_def: def })
+export const shopOffers = () => rpc('shop_offers')
+export const shopBuy = (offer, qty = 1) => rpc('shop_buy', { p_offer: offer, p_qty: qty })
+export const shopSell = (item) => rpc('shop_sell', { p_item: item })
 
 export const myGambit = async () => {
   const rows = await select(supabase.from('gambits').select('context, rules').eq('context', 'pve'))

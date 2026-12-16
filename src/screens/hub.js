@@ -1,15 +1,10 @@
 // 3 · Kuzgun Hanı: karakter özeti, kuşanım, Taktik Planı ve kontratlar.
-import { battle, equippedItems, errorText, myGambit, saveGambit, setPortrait } from '../lib/api.js'
+import { battle, errorText, myGambit, saveGambit, setPortrait } from '../lib/api.js'
 import { h, mount, nf, setScene, signed, STAT_LABEL, STAT_NAME, STATS, statMod } from '../ui/dom.js'
-import { assetUrl } from '../lib/supabase.js'
+import { renderInventory } from './inventory.js'
 import { PORTRAITS_PER_CLASS, portrait, portraitLabel, portraitPath } from '../ui/parts.js'
 import { portraitKey } from './create.js'
 
-const SLOT_TR = {
-  ana_silah: 'Ana el', yan_el: 'Yan el', govde: 'Gövde', baslik: 'Başlık', eldiven: 'Eldiven', cizme: 'Çizme',
-  pelerin: 'Pelerin', yuzuk: 'Yüzük', kolye: 'Kolye', iksir_kemeri: 'Kemer',
-}
-const RARITY_TR = { siradan: '', nadir: 'nadir', essiz: 'eşsiz', efsanevi: 'efsanevi', yadigar: 'yadigâr' }
 
 // Savaşta kullanılan maksimum can formülünün yalnızca ÖNİZLEMESİ (kuşanım hariç); gerçeği sunucuda.
 function hpPreview(hitDie, level, con) {
@@ -123,25 +118,25 @@ function characterColumn({ user, state, catalog }) {
       h('hr', { class: 'rule' }),
       h('div', { class: 'small' }, h('strong', { class: 'serif' }, `${cls.passive_name}: `), cls.passive_text),
     ),
-    h('div', { class: 'frame', id: 'gear' }, h('h2', null, 'Kuşanım'), h('div', { class: 'muted small' }, 'Yükleniyor…')),
   )
 
-  fillGear(left.querySelector('#gear'), catalog).catch((e) => mount(left.querySelector('#gear'), h('h2', null, 'Kuşanım'), h('div', { class: 'alert' }, errorText(e))))
   return left
 }
 
-export function renderRoom(root, { user, state, catalog, onMap, onHan, onLogout }) {
+export function renderRoom(root, { user, state, catalog, onMap, onHan, onShop, onLogout }) {
   setScene('tavern')
   const c = state.character
   const gambitBox = h('div', { class: 'frame' }, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'muted small' }, 'Yükleniyor…'))
+  const invBox = h('div', { class: 'frame' })
   mount(
     root,
     h('div', { class: 'page' },
       h('div', { class: 'topbar' },
         h('div', { class: 'brand' }, 'Karakter Odası', h('small', null, c.name)),
-        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'), h('button', { class: 'small', onclick: onHan }, 'Kuzgun Hanı'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
-      h('div', { class: 'grid-hub' }, characterColumn({ user, state, catalog }), h('div', { class: 'stack' }, gambitBox))),
+        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'), h('button', { class: 'small', onclick: onHan }, 'Kuzgun Hanı'), h('button', { class: 'small', onclick: onShop }, 'Çarşı'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      h('div', { class: 'grid-hub' }, characterColumn({ user, state, catalog }), h('div', { class: 'stack' }, invBox, gambitBox))),
   )
+  renderInventory(invBox, { state, catalog }).catch((e) => mount(invBox, h('h2', null, 'Envanter'), h('div', { class: 'alert' }, errorText(e))))
   fillGambit(gambitBox, c, catalog).catch((e) => mount(gambitBox, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'alert' }, errorText(e))))
 }
 
@@ -231,24 +226,6 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
   )
 
   // Asenkron bölümler: hata verirse yalnızca kendi kutusunda gösterilir.
-}
-
-// Eşya simgesi: veritabanındaki item_bases.icon_path; dosya yoksa hiçbir şey gösterilmez.
-function itemIcon(path) {
-  if (!path) return null
-  const img = h('img', { class: 'item-ico', alt: '', loading: 'lazy', decoding: 'async' })
-  img.addEventListener('error', () => img.remove())
-  img.src = assetUrl(path)
-  return img
-}
-
-async function fillGear(box, catalog) {
-  const items = await equippedItems()
-  const rows = items.map((it) =>
-    h('div', { class: 'kv' },
-      h('span', { class: 'k' }, SLOT_TR[it.slot] || it.slot),
-      h('span', { class: 'v', style: { fontFamily: 'var(--sans)', textAlign: 'right' } }, itemIcon(catalog.icons[it.base_id]), catalog.names[it.base_id] || it.base_id, RARITY_TR[it.rarity] ? ` (${RARITY_TR[it.rarity]})` : '')))
-  mount(box, h('h2', null, 'Kuşanım'), rows.length ? rows : h('div', { class: 'muted small' }, 'Kuşanılmış eşya yok.'))
 }
 
 // --- Taktik Planı düzenleyici (en fazla 5 satır: EĞER koşul İSE aksiyon) --------------------

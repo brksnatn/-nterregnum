@@ -279,3 +279,60 @@ button.spot:focus-visible { outline: none; }
 
 /* --- eşya simgeleri --- */
 .item-ico { width: 34px; height: 34px; object-fit: cover; border: 1px solid var(--brass-dim); background: #0b0a08; vertical-align: middle; margin-right: .5rem; }
+
+/* --- nadirlik çerçeveleri: Kül Grisi · Yosun Yeşili · Gece Mavisi (+ Okült Moru · Kızıl Altın) --- */
+.rar-siradan { --rar: #8a8a85; --rar-text: #cfcfc8; }
+.rar-islenmis { --rar: #4f6b3a; --rar-text: #a3cc86; }
+.rar-nadir { --rar: #1f3a5f; --rar-text: #86addf; --rar-glow: rgba(95,140,210,.35); }
+.rar-kadim { --rar: #5b2a6e; --rar-text: #c792e3; }
+.rar-yadigar { --rar: #b8862b; --rar-text: #f0c05a; }
+.item-ico { display: inline-block; position: relative; width: 44px; height: 44px; flex: none; background: #0b0a08; border: 1px solid var(--iron); overflow: hidden; vertical-align: middle; margin-right: 0; }
+.item-ico.lg { width: 72px; height: 72px; border: 2px solid var(--rar, var(--iron)); box-shadow: 0 0 10px var(--rar-glow, transparent); }
+.item-ico img { width: 100%; height: 100%; object-fit: cover; display: block; border: 0; }
+.item-ico.empty { opacity: .35; }
+.ph-ico.potion { display: grid; place-items: center; color: var(--rar-text); font-size: 2rem; }
+.kv .item-ico { width: 34px; height: 34px; margin-right: .5rem; }
+
+.item-card { display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; align-items: start; padding: .75rem; background: linear-gradient(180deg, #211d17, #17140f); border: 2px solid var(--rar); border-radius: 3px; box-shadow: 0 0 12px var(--rar-glow, transparent), inset 0 0 0 1px #000; }
+.item-card.sold { opacity: .5; }
+.item-card .item-name { font: 600 1.05rem var(--serif); color: var(--rar-text); }
+.item-card .item-sub { font-size: .78rem; color: var(--parchment-dim); letter-spacing: .04em; margin-bottom: .3rem; }
+.item-lines { list-style: none; margin: 0; padding: 0; font-size: .85rem; }
+.item-lines li { padding: .05rem 0; }
+.item-lines li.aff { color: #9cc47f; }
+.item-card > .buy-box, .item-card > .stack-sm { grid-column: 1 / -1; }
+.buy-box { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; border-top: 1px solid var(--iron); padding-top: .55rem; margin-top: .3rem; }
+.buy-box input { width: 4.2rem; }
+.stack-sm > * + * { margin-top: .4rem; }
+.offer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: .9rem; margin-bottom: 1.4rem; }
+.gold-chip { font-size: .95rem; }
+.tabs { display: flex; gap: .5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--iron); }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: .5rem 1rem; }
+.tabs button.on { border-bottom-color: var(--brass); color: var(--brass); }
+
+/* --- envanter --- */
+.equip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .5rem; }
+.slot { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 0 .55rem; text-align: left; padding: .4rem; border: 2px solid var(--iron); background: #17140f; align-items: center; }
+.slot .item-ico { grid-row: 1 / 3; }
+.slot-label { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--parchment-dim); }
+.slot-name { font-size: .82rem; line-height: 1.2; overflow-wrap: anywhere; }
+.slot.filled { border-color: var(--rar); box-shadow: 0 0 8px var(--rar-glow, transparent); }
+.slot.filled .slot-name { color: var(--rar-text); }
+.slot.locked { border-style: dashed; opacity: .6; }
+.slot:disabled { opacity: .55; cursor: default; }
+.slot.sel, .bag-cell.sel { outline: 2px solid var(--ember); outline-offset: 1px; }
+.bag-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .35rem; margin-top: .5rem; }
+.bag-cell { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid var(--rar, var(--iron)); background: #17140f; display: block; }
+.bag-cell .item-ico { width: 100%; height: 100%; border: 0; display: block; }
+.bag-cell.empty { border-color: #2a261f; background: #12100d; cursor: default; }
+.bag-cell .tag { position: absolute; right: 1px; bottom: 1px; font-size: .6rem; background: rgba(0,0,0,.75); padding: 0 .25rem; color: var(--parchment); }
+.bag-cell .tag.bound { color: var(--brass); }
+.over { color: var(--blood-bright); }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 700px) { .detail { grid-template-columns: 1fr; } }
+.summary h3 { margin-bottom: .4rem; }
+.delta { font-size: .8rem; }
+.delta.up { color: var(--moss); }
+.delta.down { color: var(--blood-bright); }
+.belt-slot { display: grid; gap: .2rem; }
+@media (max-width: 700px) { .bag-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

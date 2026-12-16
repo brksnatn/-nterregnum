@@ -1,5 +1,5 @@
 // Giriş sonrası ana ekran: map/capital.webp üzerinde 8 tıklanabilir mekân.
-// Kuzgun Hanı ve Karakter Odası açık; diğerleri "Yakında Açılıyor" parşömeniyle karşılanır.
+// Kuzgun Hanı, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğerleri "Yakında Açılıyor" parşömeniyle karşılanır.
 import { assetUrl } from '../lib/supabase.js'
 import { h, mount, setScene } from '../ui/dom.js'
 import { showScroll } from '../ui/scroll.js'
@@ -18,15 +18,14 @@ export const LOCATIONS = [
     soon: 'Kule atölyesinin kazanları daha yeni kaynamaya başladı. Zırhlar ve karışımlar çok yakında tezgâhta.' },
   { id: 'daragaci_meydani', name: 'Darağacı Meydanı', x: 50, y: 73, w: 22, h: 25, scene: 'arena_bg',
     soon: 'Meydan kalabalığı hazır, ip ve sahne hazır; yalnızca meydan okuyacak kimse yok. Oyuncu karşılaşmaları yapım aşamasında.' },
-  { id: 'demirci_saatci', name: 'Demirci & Saatçi Çarşısı', x: 72, y: 58, w: 27, h: 38,
-    soon: 'Körükler henüz ısınıyor, çarkların dişlileri yağlanıyor. Çarşı kapılarını yakında açacak.' },
+  { id: 'demirci_saatci', name: 'Demirci & Saatçi Çarşısı', x: 72, y: 58, w: 27, h: 38, open: 'shop' },
   { id: 'kara_borsa', name: 'Kara Borsa', x: 0, y: 63, w: 18, h: 33,
     soon: 'Kemerin altındaki tüccarlar kimseye bir şey söylemiyor. Borsa, ancak vakti gelince fısıltıyla açılacak.' },
 ]
 
-export function renderMap(root, { character, portraitPath, onHan, onRoom, onReload, onLogout }) {
+export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onReload, onLogout }) {
   setScene(null)
-  const go = { han: onHan, room: onRoom }
+  const go = { han: onHan, room: onRoom, shop: onShop }
   const spots = LOCATIONS.map((l) =>
     h(
       'button',
@@ -65,7 +64,7 @@ export function renderMap(root, { character, portraitPath, onHan, onRoom, onRelo
         h('div', { class: 'citymap-stage' },
           h('img', { src: assetUrl('map/capital.webp'), alt: 'Şehir haritası: sur kapısı, katedral, cemiyet konakları, han, atölyeler, darağacı meydanı, çarşı ve kara borsa', decoding: 'async' }),
           spots)),
-      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
+      h('p', { class: 'muted small', style: { marginTop: '.75rem' } }, 'Bir mekâna dokun. Kuzgun Hanı, Demirci & Saatçi Çarşısı ve Karakter Odası açık; diğer mekânlar yapım aşamasında.'),
     ),
   )
 }
