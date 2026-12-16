@@ -1,5 +1,5 @@
 // Giriş sonrası ana ekran: map/capital.webp üzerinde 8 tıklanabilir mekân.
-// Kuzgun Hanı, Demirci & Saatçi Çarşısı, Atölye, Katedral/Sınır Kapısı, Darağacı Meydanı ve Karakter Odası açık; diğerleri "Yakında Açılıyor" parşömeniyle karşılanır.
+// Kuzgun Hanı, Demirci & Saatçi Çarşısı, Atölye, Katedral/Sınır Kapısı, Darağacı Meydanı, Kara Borsa, Cemiyet Konakları ve Karakter Odası açık; diğerleri "Yakında Açılıyor" parşömeniyle karşılanır.
 import { assetUrl } from '../lib/supabase.js'
 import { h, mount, setScene } from '../ui/dom.js'
 import { showScroll } from '../ui/scroll.js'
@@ -9,8 +9,7 @@ import { showScroll } from '../ui/scroll.js'
 export const LOCATIONS = [
   { id: 'sinir_kapisi', name: 'Sınır Kapısı', x: 14, y: 20, w: 17, h: 24, scene: 'battle_bg', open: 'dungeon', tab: 'boss' },
   { id: 'katedral_mahzeni', name: 'Katedral Mahzeni', x: 44, y: 4, w: 17, h: 46, open: 'dungeon', tab: 'solo' },
-  { id: 'cemiyet_konaklari', name: 'Cemiyet Konakları', x: 75, y: 5, w: 22, h: 34,
-    soon: 'Cemiyetlerin kapıları henüz davetsiz misafire açılmıyor. Loncalar kurulduğunda ilk sen duyacaksın.' },
+  { id: 'cemiyet_konaklari', name: 'Cemiyet Konakları', x: 75, y: 5, w: 22, h: 34, open: 'guild' },
   { id: 'kuzgun_hani', name: 'Kuzgun Hanı', x: 23, y: 42, w: 22, h: 29, open: 'han' },
   { id: 'simyaci_zirhci', name: 'Simyacı & Zırhçı Atölyesi', x: 61, y: 20, w: 11, h: 52, open: 'workshop' },
   { id: 'daragaci_meydani', name: 'Darağacı Meydanı', x: 50, y: 73, w: 22, h: 25, scene: 'arena_bg', open: 'arena' },
@@ -18,9 +17,9 @@ export const LOCATIONS = [
   { id: 'kara_borsa', name: 'Kara Borsa', x: 0, y: 63, w: 18, h: 33, open: 'market' },
 ]
 
-export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onWorkshop, onArena, onMarket, onReload, onLogout }) {
+export function renderMap(root, { character, portraitPath, onHan, onRoom, onShop, onDungeon, onWorkshop, onArena, onMarket, onGuild, onReload, onLogout }) {
   setScene(null)
-  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop, arena: onArena, market: onMarket }
+  const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop, arena: onArena, market: onMarket, guild: onGuild }
   const spots = LOCATIONS.map((l) =>
     h(
       'button',

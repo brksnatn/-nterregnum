@@ -393,3 +393,9 @@ table.lb tr.me td { color: var(--brass); font-weight: 600; }
 .mk-mine + .mk-mine { margin-top: .75rem; }
 .mk-form { display: grid; gap: .75rem; align-content: start; }
 @media (max-width: 800px) { .mk-row { grid-template-columns: 1fr; } }
+
+/* Cemiyet Konakları */
+.guild-card { display: grid; gap: .4rem; }
+.guild-card h3 { margin: 0; color: var(--parchment); }
+.lb td.good { color: #8fbf7a; }
+.lb td.bad { color: #d4776b; }

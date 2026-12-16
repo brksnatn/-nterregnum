@@ -141,3 +141,25 @@ export async function itemsByIds(ids) {
   if (!ids?.length) return []
   return select(supabase.from('items').select('id, base_id, slot, rarity').in('id', ids))
 }
+
+// --- Cemiyet Konakları (Lonca Sistemi) ------------------------------------------------------------------
+export const guildBrowse = (query = null, offset = 0) => rpc('guild_browse', { p_query: query, p_offset: offset })
+export const guildOverview = () => rpc('guild_overview')
+export const guildTopicCandidates = () => rpc('guild_topic_candidates')
+export const guildCreate = (name, tag, description = '') => rpc('guild_create', { p_name: name, p_tag: tag, p_description: description })
+export const guildApply = (guild, message = '') => rpc('guild_apply', { p_guild: guild, p_message: message })
+export const guildApplicationCancel = (guild) => rpc('guild_application_cancel', { p_guild: guild })
+export const guildDecide = (char, accept) => rpc('guild_decide', { p_char: char, p_accept: accept })
+export const guildLeave = () => rpc('guild_leave')
+export const guildKick = (char) => rpc('guild_kick', { p_char: char })
+export const guildSetRank = (char, rank) => rpc('guild_set_rank', { p_char: char, p_rank: rank })
+export const guildDeposit = (amount) => rpc('guild_deposit', { p_amount: amount })
+export const guildUpgrade = (building) => rpc('guild_upgrade', { p_building: building })
+export const guildUpdate = (description, emblem = null) => rpc('guild_update', { p_description: description, p_emblem_path: emblem })
+export const guildLinkTopic = (topic) => rpc('guild_link_topic', { p_topic: topic })
+export const guildRaidOverview = () => rpc('guild_raid_overview')
+export const guildWarOverview = () => rpc('guild_war_overview')
+export const guildWarDeclare = (target) => rpc('guild_war_declare', { p_target: target })
+export const guildWarJoin = () => rpc('guild_war_join')
+export const guildWarLeave = () => rpc('guild_war_leave')
+export const guildWarMatchLog = (match) => rpc('guild_war_match_log', { p_match: match })

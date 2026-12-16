@@ -15,7 +15,8 @@ import type { GameDb } from './db.ts';
 import { Battle, ENGINE_VERSION, SeededRng, replay } from './engine/mod.ts';
 import type { Action, BattleKind, BattleMode, LogEntry, Snapshot } from './engine/mod.ts';
 
-const KINDS: BattleKind[] = ['kontrat', 'zindan', 'arena', 'boss', 'kelle'];
+const KINDS: BattleKind[] = ['kontrat', 'zindan', 'arena', 'boss', 'kelle', 'baskin'];
+const WAR_MAX_MATCHES = 40; // bir istekte çözülecek en çok maç (her iki taraf ≤ 15 kişi → en çok 29)
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface StartRequest {
@@ -86,12 +87,38 @@ export async function startBattle(db: GameDb, userId: string, req: StartRequest)
   const started = (await db.rpc('svc_battle_start', {
     p_user: userId, p_kind: req.kind, p_ref: req.ref ?? null, p_mode: req.mode ?? 'gambit',
     p_opponent: req.opponent ?? null, p_engine: ENGINE_VERSION,
-  })) as { battle_id: string; version: number; seed: bigint; kind: BattleKind; mode: BattleMode; snapshot: Snapshot };
+  })) as StartedBattle;
+  return runStarted(db, started);
+}
+
+interface StartedBattle {
+  battle_id: string; version: number; seed: bigint; kind: BattleKind; mode: BattleMode; snapshot: Snapshot;
+}
+
+async function runStarted(db: GameDb, started: StartedBattle): Promise<BattleResponse> {
   const names = await db.catalogNames();
   if (typeof started.seed !== 'bigint') throw new Error('tohum BigInt değil');
   const b = new Battle(started.snapshot, started.kind, new SeededRng(started.seed), { names });
   if (started.mode === 'gambit') b.runToEnd();
   return commit(db, started.battle_id, started.kind, started.mode, started.version, b, [], 0, b.finished ? 0 : null);
+}
+
+/**
+ * Cemiyet Savaşı: hazırlık süresi dolmuş savaşın eleme zincirini sonuna kadar çözer. Her maç için
+ * SQL (svc_war_next) sıradaki çifti ve taşınan canı seçer, motor Taktik Planlarıyla oynar,
+ * svc_battle_commit sonucu işler. Savaş bitince `done` döner. Kesilirse kaldığı yerden sürer.
+ */
+export async function runWar(db: GameDb, userId: string, warId: string): Promise<{ done: boolean; matches: number; war: unknown }> {
+  if (!UUID_RE.test(warId)) throw new GameError('IG_WAR', 'Geçersiz savaş kimliği.');
+  let matches = 0;
+  for (; matches < WAR_MAX_MATCHES; matches++) {
+    const next = (await db.rpc('svc_war_next', { p_user: userId, p_war: warId, p_engine: ENGINE_VERSION })) as
+      | (StartedBattle & { done?: false })
+      | { done: true; war: unknown };
+    if (next.done) return { done: true, matches, war: next.war };
+    await runStarted(db, next);
+  }
+  return { done: false, matches, war: null };
 }
 
 export async function playTurn(db: GameDb, userId: string, battleId: string | null, action: Action): Promise<BattleResponse> {
@@ -173,7 +200,7 @@ async function commit(
 ): Promise<BattleResponse> {
   const fresh = b.log.slice(storedLog);
   const view = b.view();
-  const state: Record<string, unknown> = { motor: ENGINE_VERSION, skill: b.skill, actions, view };
+  const state: Record<string, unknown> = { motor: ENGINE_VERSION, skill: b.skill, actions, view, reroll_used: b.rerolled };
   if (autoFrom !== null) state.gambit_from = autoFrom;
   const res = (await db.rpc('svc_battle_commit', {
     p_battle: id, p_version: version, p_state: state, p_log: fresh, p_turns: b.turn,

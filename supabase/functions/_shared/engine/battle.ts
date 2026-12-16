@@ -68,6 +68,8 @@ export class Battle {
   log: LogEntry[] = [];
   result: BattleResult | null = null;
   skill: 'basari' | 'basarisiz' | null = null;
+  /** Kütüphane & Arşiv: bu savaşta haftalık yeniden atış kullanıldı mı? */
+  rerolled = false;
   damage: Record<Side, number> = { A: 0, D: 0 };
   potions: Record<Side, PotionLedger> = {
     A: { drunk: 0, charged: new Map(), freeUsed: false },
@@ -91,7 +93,7 @@ export class Battle {
       this.D = fighterFromCharacter(snapshot.defender, 'D');
     } else {
       this.waves = ctx.waves && ctx.waves.length > 0 ? ctx.waves : [snapshot.defender];
-      const pool = kind === 'boss' && ctx.boss ? { hp: ctx.boss.hp, max: ctx.boss.max_hp } : undefined;
+      const pool = (kind === 'boss' || kind === 'baskin') && ctx.boss ? { hp: ctx.boss.hp, max: ctx.boss.max_hp } : undefined;
       this.D = fighterFromEnemy(this.waves[0], 'D', pool);
     }
     this.#prelude();
@@ -112,9 +114,20 @@ export class Battle {
     });
     const sc = this.snapshot.context?.contract?.skill_check;
     if (this.kind === 'kontrat' && sc && sc.stat && typeof sc.dc === 'number') {
-      const r = rollD20(this.dice, 'normal');
+      let r = rollD20(this.dice, 'normal');
       const bonus = mod(A, sc.stat) + A.prof + A.skillBonus;
-      const total = r.natural + bonus;
+      let total = r.natural + bonus;
+      if (total < sc.dc && (Number(this.snapshot.attacker.guild?.reroll) || 0) > 0) {
+        // Kütüphane & Arşiv: haftalık ek yeniden atış (başarısız yetenek zarı bir kez yinelenir).
+        this.rerolled = true;
+        this.#log({
+          olay: 'yetenek_zari_tekrar', tur: 0, kim: 'A', stat: sc.stat, zar: r.rolls, bonus, toplam: total, dc: sc.dc,
+          msg: `Yetenek zarı (${STAT_NAME[sc.stat]}): d20 [${r.natural}] ${sign(bonus)} = ${total} / ZZ ${sc.dc} → tutmadı. ` +
+            `Kütüphane & Arşiv: haftalık yeniden atış hakkı kullanıldı.`,
+        });
+        r = rollD20(this.dice, 'normal');
+        total = r.natural + bonus;
+      }
       this.skill = total >= sc.dc ? 'basari' : 'basarisiz';
       if (this.skill === 'basarisiz') this.#enemyFirstAttackAdv = true;
       const flavor = this.skill === 'basari' ? sc.basari : sc.basarisiz;

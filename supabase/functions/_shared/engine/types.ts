@@ -141,6 +141,8 @@ export interface SnapCharacter {
   gambit: GambitRule[];
   belt: { pos: number; id: string; qty: number; effect: PotionEffect }[];
   guild?: Record<string, number> | null;
+  /** Cemiyet Savaşı zincirinde bir önceki maçtan taşınan can (yoksa tam can). */
+  start_hp?: number;
 }
 
 export interface SnapEnemy {

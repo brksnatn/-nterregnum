@@ -118,15 +118,20 @@ export function fighterFromCharacter(c: SnapCharacter, side: Side): Fighter {
   // Demir İrade (Şövalye): kalkan kuşanılınca AC +2.
   if (c.passive === 'demir_irade' && hasShield) acBonus += 2;
 
+  // Simya Mahzeni: iksir etkisi (anlık görüntüde `guild.potion_pct`; yoksa 0).
+  potionPct += Math.max(0, Math.floor(Number(c.guild?.potion_pct) || 0));
+
   const level = c.level;
-  const hp = maxHp(c.hit_die, level, statMod(stats.con));
+  const fullHp = maxHp(c.hit_die, level, statMod(stats.con));
+  // Cemiyet Savaşı: eleme zincirinde kazanan kalan canıyla sonraki rakibe çıkar.
+  const hp = typeof c.start_hp === 'number' && c.start_hp > 0 ? Math.max(1, Math.min(fullHp, Math.floor(c.start_hp))) : fullHp;
   const weapon = weaponItem
     ? { name: weaponItem.base.id, dice: weaponItem.base.damage_dice!, stat: weaponItem.base.damage_stat!, type: 'fiziksel' as DamageType }
     : { name: 'yumruk', dice: '1d4', stat: 'str' as Stat, type: 'fiziksel' as DamageType };
 
   return {
     side, kind: 'karakter', id: c.id, name: c.name, cls: c.class, passive: c.passive, level, stats,
-    prof: proficiency(level), maxHp: hp, hp,
+    prof: proficiency(level), maxHp: fullHp, hp,
     armor, hasShield,
     baseAc: armorClass({ armorBase, dexMod: statMod(stats.dex), armor, shield, bonus: acBonus }),
     weapon, hitBonus, pierce, saveBonus, initBonus, skillBonus, potionPct, extraDice, legend,

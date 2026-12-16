@@ -6,9 +6,10 @@
 //   {"action":"turn","battle_id":"<uuid>","act":{"k":"yetenek","v":"sov_kalkan_darbesi"}}
 //   {"action":"resolve","battle_id":"<uuid>"}                               (Gambit ile Hızlı Çöz)
 //   {"action":"state"}                                                      (açık savaşın durumu)
+//   {"action":"war","war_id":"<uuid>"}                                        (Cemiyet Savaşı eleme zincirini çöz)
 // Yanıt: {"battle_id","kind","mode","status","version","result?","rewards?","view","log"}
 // Hata : {"error":{"code":"IG_…","message":"…"}} (4xx), beklenmeyen hata 500.
-import { battleState, parseAction, parseStart, playTurn, resolveBattle, startBattle } from '../_shared/battle_service.ts';
+import { battleState, parseAction, parseStart, playTurn, resolveBattle, runWar, startBattle } from '../_shared/battle_service.ts';
 import { GameError } from '../_shared/db.ts';
 import type { GameDb } from '../_shared/db.ts';
 
@@ -72,8 +73,10 @@ export async function handle(req: Request, deps: HandlerDeps): Promise<Response>
         const s = await battleState(deps.db, userId, battleId);
         return s ? json(s) : fail('IG_NO_BATTLE', 'Açık bir savaşın yok.', 404);
       }
+      case 'war':
+        return json(await runWar(deps.db, userId, String(body.war_id ?? '')));
       default:
-        return fail('IG_ACTION', 'action: start | turn | resolve | state', 400);
+        return fail('IG_ACTION', 'action: start | turn | resolve | state | war', 400);
     }
   } catch (e) {
     if (e instanceof GameError) return fail(e.code, e.message, e.status);

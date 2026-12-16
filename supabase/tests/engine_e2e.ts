@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { GameError, gameErrorFrom, parseGameJson } from '../functions/_shared/db.ts';
 import type { GameDb } from '../functions/_shared/db.ts';
-import { fingerprint, playTurn, resolveBattle, startBattle } from '../functions/_shared/battle_service.ts';
+import { fingerprint, playTurn, resolveBattle, runWar, startBattle } from '../functions/_shared/battle_service.ts';
 import type { BattleResponse } from '../functions/_shared/battle_service.ts';
 import { ENGINE_VERSION, replay } from '../functions/_shared/engine/mod.ts';
 import type { Action, BattleKind, ClassId, LogEntry, Snapshot } from '../functions/_shared/engine/mod.ts';
@@ -38,7 +38,7 @@ function lit(v: unknown): string {
 /** Edge Function'daki PostgrestDb'nin psql eşi: aynı RPC'ler, aynı BigInt tohum çözümü. */
 class PsqlDb implements GameDb {
   async rpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
-    if (!/^svc_battle_(start|load|commit)$/.test(fn)) throw new Error(`izin verilmeyen rpc ${fn}`);
+    if (!/^(svc_battle_(start|load|commit)|svc_war_next)$/.test(fn)) throw new Error(`izin verilmeyen rpc ${fn}`);
     const named = Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`).join(', ');
     const out = psql(`set role service_role;\nselect game.${fn}(${named})::text;`);
     return out ? parseGameJson(out) : null;
@@ -271,6 +271,104 @@ for (const c of CLASSES) {
     }
   }
   ok(n === 18, '18 karışık (canlı → Hızlı Çöz) savaş, açıklanan tohumla birebir yeniden üretildi');
+}
+
+
+// ----------------------------------------------------------------------------- 9 · Cemiyet: baskın, Kütüphane, Mahzen, savaş zinciri
+{
+  refill();
+  const cids = CLASSES.map((c) => charId(c.uid));
+  const ga = q1(`insert into game.guilds (name, tag, created_by, lv_konak, lv_kutuphane, lv_mahzen, lv_savas_odasi)
+                 values ('E2E Divan', 'EDV', '${cids[0]}', 5, 5, 3, 3) returning id`);
+  const gb = q1(`insert into game.guilds (name, tag, created_by, lv_konak, lv_kutuphane, lv_mahzen, lv_savas_odasi)
+                 values ('E2E Gölge', 'EGL', '${cids[3]}', 5, 0, 0, 3) returning id`);
+  q1(`insert into game.guild_members (char_id, guild_id, rank) values
+      ('${cids[0]}', '${ga}', 'ustat'), ('${cids[1]}', '${ga}', 'kidemli'), ('${cids[2]}', '${ga}', 'cirak'),
+      ('${cids[3]}', '${gb}', 'ustat'), ('${cids[4]}', '${gb}', 'kidemli'), ('${cids[5]}', '${gb}', 'cirak');`);
+  q1(`update game.characters set level = 5 + (case id ${cids.map((id, i) => `when '${id}' then ${i}`).join(' ')} end) where id in (${cids.map((id) => `'${id}'`).join(',')});`);
+
+  // Baskın: ortak boss canı havuzdan düşer
+  const raid = q1(`select (game._raid_ensure('${ga}')).id`);
+  const hp0 = Number(q1(`select (state ->> 'hp')::bigint from game.guild_raids where id = '${raid}'`));
+  refill();
+  const res = await startBattle(db, CLASSES[0].uid, { kind: 'baskin', ref: raid, mode: 'gambit' });
+  const row = await verifyFinished(res, 'baskın');
+  const dealt = row.log.at(-1)!.hasar as { A: number };
+  const hp1 = Number(q1(`select (state ->> 'hp')::bigint from game.guild_raids where id = '${raid}'`));
+  ok(row.snapshot.context.boss?.hp === hp0 && Number(row.damage_dealt) === Math.min(dealt.A, hp0) && hp1 === hp0 - Number(row.damage_dealt),
+    `baskın: motorun saydığı ${dealt.A} hasar kat canından düştü (${hp0} → ${hp1})`);
+  ok(Number(q1(`select hits from game.guild_raid_hits where raid_id = '${raid}' and char_id = '${cids[0]}'`)) === 1, 'baskın: vuruş kaydı işlendi');
+
+  // Simya Mahzeni: iksir etkisi +9 (Sv.3 × 3)
+  {
+    const b = replay(row.snapshot, 'baskin', row.seed!, [], { names: await db.catalogNames() });
+    ok(b.A.potionPct >= 9, `mahzen: anlık görüntüdeki iksir etkisi savaşçıya işledi (potionPct ${b.A.potionPct})`);
+  }
+
+  // Kütüphane & Arşiv: başarısız yetenek zarı bir kez yinelenir, hak haftalık tüketilir
+  let rerolled: Stored | null = null;
+  for (let i = 0; i < 40 && !rerolled; i++) {
+    refill();
+    q1(`delete from game.guild_weekly_use where char_id = '${cids[1]}'`);
+    const r = await startBattle(db, CLASSES[1].uid, { kind: 'kontrat', ref: 'han_mahzeni_kopekler', mode: 'gambit' });
+    const st = stored(r.battle_id);
+    if (st.log.some((e) => e.olay === 'yetenek_zari_tekrar')) {
+      await verifyFinished(r, 'kütüphane/yeniden atış');
+      rerolled = st;
+    }
+  }
+  ok(rerolled !== null, 'kütüphane: başarısız yetenek zarı yeniden atıldı (günlükte yetenek_zari_tekrar)');
+  ok(rerolled!.log.filter((e) => e.olay === 'yetenek_zari').length === 1 && (rerolled!.state as { reroll_used?: boolean }).reroll_used === true,
+    'kütüphane: state.reroll_used işaretli');
+  ok(Number(q1(`select rerolls from game.guild_weekly_use where char_id = '${cids[1]}'`)) === 1, 'kütüphane: haftalık hak düştü (1)');
+  refill();
+  let used = 0;
+  for (let i = 0; i < 6; i++) {   // hak bittiyse artık yeniden atış olmaz
+    refill();
+    const r = await startBattle(db, CLASSES[1].uid, { kind: 'kontrat', ref: 'han_mahzeni_kopekler', mode: 'gambit' });
+    if (stored(r.battle_id).log.some((e) => e.olay === 'yetenek_zari_tekrar')) used++;
+  }
+  ok(used === 0, 'kütüphane: haftalık hak bitince yeniden atış yok');
+
+  // Cemiyet Savaşı: Edge "war" eylemi tüm eleme zincirini çözer
+  const war = q1(`insert into game.guild_wars (attacker_guild, defender_guild, declared_by, starts_at, declared_at)
+                  values ('${ga}', '${gb}', '${cids[0]}', now(), now() - interval '13 hours') returning id`);
+  q1(`insert into game.guild_war_roster (war_id, char_id, guild_id) values
+      ${cids.map((id, i) => `('${war}', '${id}', '${i < 3 ? ga : gb}')`).join(', ')};`);
+  const out = await runWar(db, CLASSES[2].uid, war);
+  ok(out.done === true && out.matches >= 3 && out.matches <= 5, `savaş: zincir tek istekte çözüldü (${out.matches} maç)`);
+  const w = qj<{ status: string; winner_guild: string | null; summary: Record<string, number> }>(
+    `select to_jsonb(w)::text from game.guild_wars w where id = '${war}'`);
+  ok(w.status === 'bitti' && (w.winner_guild === ga || w.winner_guild === gb), 'savaş: bitti ve galip cemiyet belli');
+  const ms = qj<{ id: number; battle_id: string; winner_char: string | null; attacker_char: string; defender_char: string }[]>(
+    `select coalesce(jsonb_agg(to_jsonb(m) order by m.round), '[]')::text from game.guild_war_matches m where war_id = '${war}'`);
+  ok(ms.length === out.matches && ms.every((m) => m.battle_id), 'savaş: her maç bir savaş kaydıyla arşivlendi');
+  let carried = 0;
+  for (let i = 0; i < ms.length; i++) {
+    const r = stored(ms[i].battle_id);
+    const b = replay(r.snapshot, 'cemiyet_savasi', r.seed!, [], { names: await db.catalogNames() });
+    if (!b.finished) b.runToEnd();
+    assert.ok(b.log.length === r.log.length && b.log.every((e, k) => fingerprint(e) === fingerprint(r.log[k])), `maç ${i + 1} yeniden oynatma`);
+    ok(r.status === 'bitti' && r.kind === 'cemiyet_savasi', `savaş: ${i + 1}. maç (${r.result}) açıklanan tohumla birebir yeniden üretildi`);
+    if (i > 0) {
+      const prev = ms[i - 1];
+      const prevView = stored(prev.battle_id).state as { view?: { A: { can: number }; D: { can: number } } };
+      const winnerWasA = prev.winner_char === prev.attacker_char;
+      const keptA = ms[i].attacker_char === prev.attacker_char;
+      const keptD = ms[i].defender_char === prev.defender_char;
+      if (prev.winner_char && winnerWasA && keptA) {
+        ok((r.snapshot.attacker as { start_hp?: number }).start_hp === prevView.view!.A.can, `savaş: ${i + 1}. maçta saldıran kalan canını (${prevView.view!.A.can}) taşıdı`);
+        carried++;
+      } else if (prev.winner_char && !winnerWasA && keptD) {
+        ok((r.snapshot.defender as { start_hp?: number }).start_hp === prevView.view!.D.can, `savaş: ${i + 1}. maçta savunan kalan canını (${prevView.view!.D.can}) taşıdı`);
+        carried++;
+      }
+    }
+  }
+  ok(carried >= 1, `savaş: en az bir maçta kalan can bir sonrakine taşındı (${carried})`);
+  const levels = ms.map((m) => Number(q1(`select level from game.characters where id = '${m.attacker_char}'`)));
+  ok(levels[0] === 5 && Number(q1(`select level from game.characters where id = '${ms[0].defender_char}'`)) === 8, 'savaş: ilk maç iki tarafın en düşük seviyelileri (5 vs 8)');
+  ok(Number(q1(`select count(*) from game.announcements where kind = 'cemiyet_savasi' and ref = '${war}'`)) === 1, 'savaş: sonuç Tellal duyurusu olarak kuyrukta');
 }
 
 console.log(`UCTAN UCA TAMAM (${passed} kontrol)`);
