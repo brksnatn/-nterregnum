@@ -103,6 +103,10 @@ ayrıntı sızdırılmaz).
   `SUPABASE_SERVICE_ROLE_KEY` (Supabase ikisini de işleve kendisi verir; ek sır gerekmez).
 - Dış bağımlılık yok (yalnızca `fetch`); `svc_battle_*` çağrıları `game` şemasına
   `Content-Profile: game` ile gider.
+- Dağıtılan paket `battle/` ile `_shared/` dosyalarıdır (giriş: `battle/index.ts`). Yalnızca tip
+  içeren `engine/types.ts` paketleyici tarafından atlanır (her yerde `import type`); bu beklenir.
+- Motor kurallarını değiştiren her dağıtım `ENGINE_VERSION`'ı artırmalıdır: açık kalmış eski
+  sürüm savaşları `IG_ENGINE` (409) alır ve yeniden oynatılmaz.
 
 ## 6. Testler
 

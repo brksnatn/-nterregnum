@@ -42,7 +42,7 @@ değişkenleri aktarır. `SUPABASE_` önekini açmak, yanlışlıkla eklenen bir
 | `12_fk_indexes` | silme yolundaki 18 yabancı anahtar için indeks (yalnızca `game`, yalnızca `CREATE INDEX`) | uygulandı |
 | `13_starter_by_class` | `character_create`: başlangıç eşyası sınıfa göre, başlangıç iksiri ve kemer (yalnızca o döngü değişir) | uygulandı |
 | `14_seed_mvp_content` | MVP içeriği: 18 yetenek, 56 eşya tabanı, affix havuzu, 6 Yadigâr pasifi, ganimet, 11 düşman, 9 kontrat, 5 zindan katı, başlangıç ayarları | uygulandı |
-| `15_stack_take_fix` | `game._stack_take`: yığının son adedi alınırken `stacks_qty_chk` ihlali düzeltmesi (yalnızca bu fonksiyon, `CREATE OR REPLACE`) | **onay bekliyor** (dosya adı canlıya uygulanınca canlı sürüme eşitlenecek) |
+| `15_stack_take_fix` | `game._stack_take`: yığının son adedi alınırken `stacks_qty_chk` ihlali düzeltmesi (yalnızca bu fonksiyon, `CREATE OR REPLACE`) | uygulandı |
 
 ### Güvenlik modeli
 
@@ -83,8 +83,10 @@ Kurallar, yorumlar, istek/yanıt biçimi ve dağıtım notları: [`docs/battle-e
 npm run test:engine          # motor + servis + HTTP işleyici birim testleri (Node ≥ 22.6)
 ```
 
-Edge Function henüz **dağıtılmadı** (onay bekliyor). Dağıtımda `verify_jwt = false`
-(kullanıcı kodda doğrulanır); ek sır gerekmez.
+Edge Function **dağıtıldı** (`battle`, motor `d20-1.0.0`):
+`https://<proje>.supabase.co/functions/v1/battle`, `verify_jwt = false` (kullanıcı kodda
+doğrulanır); ek sır gerekmez. İstemciden `supabase.functions.invoke('battle', { body })` ile
+çağrılır (oturum anahtarını supabase-js kendisi ekler).
 
 ## İstemci (`src/lib/supabase.js`)
 
