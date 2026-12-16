@@ -94,7 +94,8 @@ export async function getMyProfile() {
   return profile
 }
 
-// game-assets kovasındaki bir dosyanın herkese açık adresi (örn. 'maps/anadolu.webp').
-export function assetUrl(path) {
-  return supabase.storage.from('game-assets').getPublicUrl(path).data.publicUrl
-}
+// Görsel adresi (örn. 'maps/capital.webp'). Varsayılan: sitenin kendi public/assets/ klasörü
+// (GitHub Pages ile birlikte yayınlanır). game-assets kovasına yüklenince
+// VITE_ASSET_BASE_URL=https://<proje>.supabase.co/storage/v1/object/public/game-assets/ vererek geçilebilir.
+const ASSET_BASE = (import.meta.env.VITE_ASSET_BASE_URL || `${import.meta.env.BASE_URL}assets/`).replace(/\/?$/, '/')
+export const assetUrl = (path) => `${ASSET_BASE}${path.replace(/^\//, '')}`

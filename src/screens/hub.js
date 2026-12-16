@@ -1,6 +1,7 @@
 // 3 · Kuzgun Hanı: karakter özeti, kuşanım, Taktik Planı ve kontratlar.
-import { battle, equippedItems, errorText, myGambit, saveGambit } from '../lib/api.js'
-import { h, mount, nf, signed, STAT_LABEL, STAT_NAME, STATS, statMod } from '../ui/dom.js'
+import { battle, equippedItems, errorText, myGambit, saveGambit, setPortrait } from '../lib/api.js'
+import { h, mount, nf, setScene, signed, STAT_LABEL, STAT_NAME, STATS, statMod } from '../ui/dom.js'
+import { assetUrl } from '../lib/supabase.js'
 import { portrait } from '../ui/parts.js'
 import { portraitKey } from './create.js'
 
@@ -29,13 +30,14 @@ function countdown(iso) {
   return span
 }
 
-export async function renderHub(root, { user, state, catalog, onBattle, onResume, onReload, onLogout }) {
+/** Karakter kartı + statlar + kuşanım (Karakter Odası ekranının gövdesi). */
+function characterColumn({ user, state, catalog }) {
   const c = state.character
   const res = state.resources
   const cls = catalog.classById[c.class_id]
-  const msg = h('div', { class: 'alert hidden', role: 'alert' })
-  const showError = (e) => { msg.textContent = errorText(e); msg.classList.remove('hidden') }
   const portraitPathNow = c.portrait_path || localStorage.getItem(portraitKey(user.id)) || null
+  // Sunucu kaydında portre yoksa yerel seçimi yeniden yazmayı dene (dosya game-assets'e yüklendiyse kabul edilir).
+  if (!c.portrait_path && portraitPathNow) setPortrait(portraitPathNow).catch(() => {})
 
   // --- Karakter kartı ---
   const energyPct = Math.round((res.energy / res.energy_max) * 100)
@@ -45,7 +47,7 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
     h(
       'div',
       { class: 'frame' },
-      portrait({ className: 'hub-portrait', path: portraitPathNow, label: cls.name, n: Number(/_(\d)\./.exec(portraitPathNow || '')?.[1] || 1) }),
+      portrait({ className: 'hub-portrait', path: portraitPathNow, label: cls.name, n: Number(/_(\d+)\./.exec(portraitPathNow || '')?.[1] || 1) }),
       h('h2', { style: { margin: '.9rem 0 0', color: 'var(--parchment)', fontSize: '1.6rem' } }, c.name),
       h('div', { class: 'muted serif' }, `${cls.name} · Seviye ${c.level}`),
       h('hr', { class: 'rule' }),
@@ -74,6 +76,29 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
     ),
     h('div', { class: 'frame', id: 'gear' }, h('h2', null, 'Kuşanım'), h('div', { class: 'muted small' }, 'Yükleniyor…')),
   )
+
+  fillGear(left.querySelector('#gear'), catalog).catch((e) => mount(left.querySelector('#gear'), h('h2', null, 'Kuşanım'), h('div', { class: 'alert' }, errorText(e))))
+  return left
+}
+
+export function renderRoom(root, { user, state, catalog, onMap, onHan, onLogout }) {
+  setScene('tavern')
+  mount(
+    root,
+    h('div', { class: 'page', style: { maxWidth: '520px' } },
+      h('div', { class: 'topbar' },
+        h('div', { class: 'brand' }, 'Karakter Odası', h('small', null, 'Interregnum')),
+        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'), h('button', { class: 'ghost small', onclick: onHan }, 'Kuzgun Hanı'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      characterColumn({ user, state, catalog })),
+  )
+}
+
+export async function renderHub(root, { user, state, catalog, onBattle, onResume, onReload, onLogout, onMap, onRoom }) {
+  setScene('tavern')
+  const c = state.character
+  const res = state.resources
+  const msg = h('div', { class: 'alert hidden', role: 'alert' })
+  const showError = (e) => { msg.textContent = errorText(e); msg.classList.remove('hidden') }
 
   // --- Kontratlar ---
   const open = state.open_battle
@@ -151,13 +176,21 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
     h('div', { class: 'page' },
       h('div', { class: 'topbar' },
         h('div', { class: 'brand' }, 'Kuzgun Hanı', h('small', null, 'Interregnum')),
-        h('div', { class: 'row' }, h('button', { class: 'ghost small', onclick: onReload }, 'Yenile'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
-      h('div', { class: 'grid-hub' }, left, right)),
+        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'), h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'), h('button', { class: 'ghost small', onclick: onReload }, 'Yenile'), h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      right),
   )
 
   // Asenkron bölümler: hata verirse yalnızca kendi kutusunda gösterilir.
-  fillGear(left.querySelector('#gear'), catalog).catch((e) => mount(left.querySelector('#gear'), h('h2', null, 'Kuşanım'), h('div', { class: 'alert' }, errorText(e))))
   fillGambit(gambitBox, c, catalog).catch((e) => mount(gambitBox, h('h2', null, 'Taktik Planı (Gambit)'), h('div', { class: 'alert' }, errorText(e))))
+}
+
+// Eşya simgesi: veritabanındaki item_bases.icon_path; dosya yoksa hiçbir şey gösterilmez.
+function itemIcon(path) {
+  if (!path) return null
+  const img = h('img', { class: 'item-ico', alt: '', loading: 'lazy', decoding: 'async' })
+  img.addEventListener('error', () => img.remove())
+  img.src = assetUrl(path)
+  return img
 }
 
 async function fillGear(box, catalog) {
@@ -165,7 +198,7 @@ async function fillGear(box, catalog) {
   const rows = items.map((it) =>
     h('div', { class: 'kv' },
       h('span', { class: 'k' }, SLOT_TR[it.slot] || it.slot),
-      h('span', { class: 'v', style: { fontFamily: 'var(--sans)', textAlign: 'right' } }, catalog.names[it.base_id] || it.base_id, RARITY_TR[it.rarity] ? ` (${RARITY_TR[it.rarity]})` : '')))
+      h('span', { class: 'v', style: { fontFamily: 'var(--sans)', textAlign: 'right' } }, itemIcon(catalog.icons[it.base_id]), catalog.names[it.base_id] || it.base_id, RARITY_TR[it.rarity] ? ` (${RARITY_TR[it.rarity]})` : '')))
   mount(box, h('h2', null, 'Kuşanım'), rows.length ? rows : h('div', { class: 'muted small' }, 'Kuşanılmış eşya yok.'))
 }
 

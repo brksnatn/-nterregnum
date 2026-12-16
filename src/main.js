@@ -4,13 +4,16 @@ import { battle, characterState, clearCatalog, errorText, loadCatalog } from './
 import { supabase } from './lib/supabase.js'
 import { renderBattle } from './screens/battle.js'
 import { renderCreate } from './screens/create.js'
-import { renderHub } from './screens/hub.js'
+import { renderHub, renderRoom } from './screens/hub.js'
+import { renderMap } from './screens/map.js'
 import { renderLogin } from './screens/login.js'
-import { h, mount } from './ui/dom.js'
+import { h, mount, setScene } from './ui/dom.js'
 
 const root = document.getElementById('app')
 let seq = 0 // geç gelen yanıtlar yeni ekranı ezmesin
 let currentUid = null
+let view = 'map' // 'map' (şehir haritası) | 'han' (Kuzgun Hanı) | 'room' (Karakter Odası)
+const go = (v) => { view = v; route() }
 
 const loading = (text = 'Kuzgun Hanı\'nın kapısı açılıyor…') => mount(root, h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), text)))
 
@@ -31,7 +34,7 @@ async function route() {
   const { data } = await supabase.auth.getSession()
   const user = data.session?.user
   currentUid = user?.id ?? null
-  if (!user) return renderLogin(root)
+  if (!user) { setScene(null); view = 'map'; return renderLogin(root) }
   loading()
   try {
     const [state, catalog] = await Promise.all([characterState(), loadCatalog()])
@@ -43,15 +46,17 @@ async function route() {
         h('button', { class: 'ghost', onclick: logout }, 'Çıkış'))))
     }
     if (!state.character) {
-      return renderCreate(root, { user, catalog, onDone: route })
+      setScene(null)
+      return renderCreate(root, { user, catalog, onDone: () => go('map') })
     }
-    const toBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: route })
+    const toBattle = (resp, title) => renderBattle(root, { resp, title, catalog, onHome: () => go('han') })
+    const nav = { onMap: () => go('map'), onHan: () => go('han'), onRoom: () => go('room'), onReload: route, onLogout: logout }
+    if (view === 'map') return renderMap(root, { character: state.character, ...nav })
+    if (view === 'room') return renderRoom(root, { user, state, catalog, ...nav })
     renderHub(root, {
-      user, state, catalog,
+      user, state, catalog, ...nav,
       onBattle: toBattle,
       onResume: async () => toBattle(await battle({ action: 'state' }), null),
-      onReload: route,
-      onLogout: logout,
     })
   } catch (e) {
     if (my === seq) fatal(e, user)

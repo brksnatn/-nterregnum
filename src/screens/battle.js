@@ -1,7 +1,7 @@
 // 4 · Savaş ekranı: canlı sıra tabanlı hamle seçimi ya da "Gambit ile Hızlı Çöz".
 // Zarlar, hasar, can ve ödüller yalnızca sunucudan (Edge Function `battle`) gelir.
 import { battle, errorText, itemsByIds } from '../lib/api.js'
-import { h, mount, nf, sleep } from '../ui/dom.js'
+import { h, mount, nf, setScene, sleep } from '../ui/dom.js'
 import { logLine, statusTags } from '../ui/parts.js'
 
 const KIND_TR = { kontrat: 'Kontrat', zindan: 'Zindan', arena: 'Arena', boss: 'Dünya Boss\'u', kelle: 'Kelle İlanı' }
@@ -12,6 +12,7 @@ const RESULT = {
 }
 
 export function renderBattle(root, { resp, title, catalog, onHome }) {
+  setScene(resp.kind === 'arena' ? 'arena' : 'battle') // sahne: Dış Sur (kontrat) ya da Darağacı Meydanı (PvP)
   let view = resp.view
   let status = resp.status
   let result = resp.result

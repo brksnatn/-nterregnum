@@ -4,8 +4,21 @@ import { assetUrl } from '../lib/supabase.js'
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI']
 
-export const PORTRAITS_PER_CLASS = 3
-export const portraitPath = (classId, n) => `portraits/${classId}_${n}.webp`
+// Sınıf kimliği (veritabanı) → görsel dosya öneki (manifest.json). Her sınıfın 2 portresi var.
+export const PORTRAIT_PREFIX = {
+  sovalye: 'knight', silahsor: 'gunslinger', simyaci: 'alchemist', ruhban: 'cleric', haydut: 'rogue', buyucu: 'mage',
+}
+export const PORTRAITS_PER_CLASS = 2
+export const PORTRAIT_LABELS = {
+  knight_01: 'Şövalye (Kadın)', knight_02: 'Şövalye (Erkek)',
+  gunslinger_01: 'Silahşör (Erkek)', gunslinger_02: 'Silahşör (Kadın)',
+  alchemist_01: 'Simyacı (Gözlüklü)', alchemist_02: 'Simyacı (Veba Maskeli)',
+  cleric_01: 'Ruhban (Erkek)', cleric_02: 'Ruhban (Kadın)',
+  rogue_01: 'Haydut (Kadın)', rogue_02: 'Haydut (Erkek)',
+  mage_01: 'Büyücü (Kadın)', mage_02: 'Büyücü (Erkek)',
+}
+export const portraitPath = (classId, n) => `portraits/${PORTRAIT_PREFIX[classId] || classId}_${String(n).padStart(2, '0')}.webp`
+export const portraitLabel = (path) => PORTRAIT_LABELS[/portraits\/(\w+)\.webp$/.exec(path || '')?.[1]] || ''
 
 /**
  * Yağlı boya portre. Görsel game-assets/portraits/ altında henüz yoksa CSS ile çizilmiş
@@ -18,7 +31,7 @@ export function portrait({ path, label = '', n = 1, className = '' }) {
     { class: 'ph' },
     h('div', { class: 'numeral' }, ROMAN[(n - 1) % ROMAN.length]),
     h('div', { class: 'cls' }, label),
-    h('div', { class: 'soon' }, 'portre hazırlanıyor'),
+    h('div', { class: 'soon' }, 'portre yükleniyor'),
   )
   box.append(ph)
   if (path) {

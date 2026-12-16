@@ -2,7 +2,7 @@
 // Kurallar sunucuda (game.character_create) doğrulanır; buradaki bütçe yalnızca önizlemedir.
 import { createCharacter, errorText, setPortrait } from '../lib/api.js'
 import { h, mount, nf, signed, STAT_LABEL, STAT_NAME, STATS, statMod } from '../ui/dom.js'
-import { PORTRAITS_PER_CLASS, portrait, portraitPath } from '../ui/parts.js'
+import { PORTRAITS_PER_CLASS, portrait, portraitLabel, portraitPath } from '../ui/parts.js'
 
 const COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 }
 const BUDGET = 27
@@ -107,15 +107,16 @@ export function renderCreate(root, { user, catalog, onDone }) {
       'div',
       { class: 'frame' },
       h('h2', null, 'Portre'),
-      h('p', { class: 'muted small' }, 'Yağlı boya portre galerisi. Görseller game-assets/portraits/ altına yüklendikçe burada belirir.'),
+      h('p', { class: 'muted small' }, 'Yağlı boya portre galerisi. Seçtiğin portre karakter kaydına yazılır.'),
       h(
         'div',
         { class: 'gallery' },
         Array.from({ length: PORTRAITS_PER_CLASS }, (_, i) => i + 1).map((n) =>
           h(
             'button',
-            { type: 'button', class: `pick${n === state.pn ? ' on' : ''}`, onclick: () => { state.pn = n; draw() }, 'aria-pressed': String(n === state.pn), 'aria-label': `Portre ${n}` },
+            { type: 'button', class: `pick${n === state.pn ? ' on' : ''}`, onclick: () => { state.pn = n; draw() }, 'aria-pressed': String(n === state.pn), 'aria-label': `Portre: ${portraitLabel(portraitPath(state.classId, n))}` },
             portrait({ path: portraitPath(state.classId, n), label: c.name, n }),
+            h('div', { class: 'pick-label small' }, portraitLabel(portraitPath(state.classId, n))),
           ),
         ),
       ),
@@ -139,7 +140,8 @@ export function renderCreate(root, { user, catalog, onDone }) {
       await createCharacter(name, state.classId, state.stats)
       const path = portraitPath(state.classId, state.pn)
       localStorage.setItem(portraitKey(user.id), path)
-      try { await setPortrait(path) } catch { /* görsel yüklenmeden sunucu kabul etmez; seçim yerelde saklandı */ }
+      // Sunucu, dosya game-assets kovasında yoksa portreyi kabul etmez; seçim yerelde saklanır, Han açılınca yeniden denenir.
+      try { await setPortrait(path) } catch { /* bkz. hub.js: portre eşitleme */ }
       onDone()
     } catch (e) {
       err.textContent = errorText(e)

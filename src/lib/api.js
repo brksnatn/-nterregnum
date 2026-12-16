@@ -51,7 +51,7 @@ export async function loadCatalog() {
     select(supabase.from('classes').select('*').order('sort')),
     select(supabase.from('abilities').select('*').order('sort')),
     select(supabase.from('stack_defs').select('id, kind, name, description, effect')),
-    select(supabase.from('item_bases').select('id, name, slot')),
+    select(supabase.from('item_bases').select('id, name, slot, icon_path')),
     select(
       supabase
         .from('contract_defs')
@@ -69,6 +69,7 @@ export async function loadCatalog() {
     abilityById: Object.fromEntries(abilities.map((a) => [a.id, a])),
     stacks,
     names,
+    icons: Object.fromEntries(bases.filter((b) => b.icon_path).map((b) => [b.id, b.icon_path])),
     contracts,
   }
   return catalogCache

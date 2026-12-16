@@ -37,3 +37,9 @@ export const STATS = ['str', 'dex', 'con', 'int', 'wis', 'cha']
 export const statMod = (v) => Math.floor((v - 10) / 2)
 export const signed = (n) => (n >= 0 ? `+${n}` : `−${-n}`)
 export const nf = new Intl.NumberFormat('tr-TR')
+
+// Sahne arka planı (styles.css: body[data-scene="…"]): 'tavern' | 'battle' | null.
+export const setScene = (name) => {
+  if (name) document.body.dataset.scene = name
+  else delete document.body.dataset.scene
+}
