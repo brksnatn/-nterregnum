@@ -1,7 +1,9 @@
 -- Interregnum 22 · Cemiyet Konakları (Lonca Sistemi): liste/genel bakış RPC'leri, bina etkileri, haftalık
 -- Cemiyet Baskını (PvE), Cemiyet Savaşları (eleme zinciri) ve malikaneforum.tr köprüsü.
 --
--- DURUM: HENÜZ CANLIYA UYGULANMADI (kullanıcı onayı bekleniyor).
+-- DURUM: 2026-12-16 kullanıcı onayıyla canlıya uygulandı (Frankfurt, sürüm 20261216203417; ardından 22b düzeltmesi
+-- 20261216203615 beş işlevi bu dosyadaki hâline eşitledi: _raid_damage, _war_finish, _war_record, svc_war_next,
+-- svc_battle_commit). Edge Function "battle" sürüm 2 dağıtıldı; işlev gövdesi özetleri yerel testle eşleşti.
 -- Yalnızca game şemasına dokunur (public/forum tabloları ve malikane-media kovası değil; forum yalnızca
 -- mevcut Şehir Tellalı köprüsüyle yazılır). Hiçbir tablo silinmez.
 --
