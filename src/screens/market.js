@@ -2,6 +2,7 @@
 // İlan, teklif, emanet/iade, Hemen Al, vergi ve süre sonu çözümleme sunucuda çözülür
 // (market_browse / market_mine / market_list / market_list_stack / market_bid / market_buyout / market_cancel);
 // ekran yalnızca sunucunun verdiği değerleri gösterir, vergi önizlemesi sunucunun kural değerinden hesaplanır.
+import { buildingHeader } from '../ui/shell.js'
 import { errorText, marketBid, marketBrowse, marketBuyout, marketCancel, marketList, marketListStack, marketMine, myItems, myStacks } from '../lib/api.js'
 import { assetUrl } from '../lib/supabase.js'
 import { h, mount, nf, setScene } from '../ui/dom.js'
@@ -18,7 +19,7 @@ const PAGE = 12
 const STATUS_TR = { acik: 'Açık', satildi: 'Satıldı', iptal: 'İptal edildi', suresi_doldu: 'Süresi doldu' }
 const OUTCOME = { onde: ['good', 'Teklif sende (önde)'], geride: ['bad', 'Geçildin'], kazandin: ['good', 'Kazandın'], kaybettin: ['bad', 'Kaybettin'], bitti: ['', 'Bitti'] }
 
-export async function renderMarket(root, { character, catalog, tab = 'tezgah', onMap, onRoom, onLogout }) {
+export async function renderMarket(root, { character, catalog, tab = 'tezgah', onMap }) {
   setScene(null)
   let current = tab
   let browse = null
@@ -302,13 +303,7 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
       h('button', { role: 'tab', 'aria-selected': String(current === id), class: current === id ? 'on' : '', onclick: () => select(id) }, label)))
     const panel = { tezgah: tezgahTab, ilanver: ilanverTab, benim: benimTab }[current]()
     mount(body,
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Kara Borsa', h('small', null, 'Interregnum · Müzayede Evi')),
-        h('div', { class: 'row' },
-          h('span', { class: 'chip brass' }, `Altın ${nf.format(gold)}`),
-          h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'),
-          h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
-          h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      buildingHeader('Kara Borsa', onMap, `${nf.format(gold)} altın`),
       note && h('div', { class: note.ok ? 'notice' : 'alert', role: note.ok ? 'status' : 'alert' }, note.text),
       h('div', { class: 'frame' }, tabs, panel))
   }

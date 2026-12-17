@@ -1,0 +1,115 @@
+/* Şehir surları ve mühürlü davetiye */
+.gate {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 4rem 6vw 3rem clamp(2rem, 10vw, 14rem);
+  background: var(--night);
+}
+.gate-landscape, .gate::before, .gate::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.gate-landscape { object-fit: cover; object-position: 65% 50%; z-index: -3; }
+.gate::before {
+  content: '';
+  z-index: -2;
+  background:
+    radial-gradient(ellipse at 68% 42%, transparent 22%, #08090ca6 90%),
+    linear-gradient(90deg, #090807cc, transparent 75%),
+    linear-gradient(0deg, #070606a8, transparent 45%);
+}
+.gate::after {
+  content: '';
+  background:
+    radial-gradient(ellipse 53% 15% at 79% 69%, #b3c0c821, transparent),
+    radial-gradient(ellipse 35% 10% at 62% 63%, #b3c0c826, transparent);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+@keyframes drift { to { opacity: .3; background-position: -8vw 3vh; } }
+.gate-card {
+  width: min(28rem, 100%);
+  min-width: 0;
+  position: relative;
+  padding: 3.5rem clamp(1.5rem, 3.4vw, 3rem) 2.25rem;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, #d9913b30, transparent 46%),
+    repeating-linear-gradient(115deg, #ffffff03 0 1px, transparent 1px 4px),
+    linear-gradient(#191613f5, #100f0efc);
+  border: 1px solid var(--bronze);
+  box-shadow: var(--plate), inset 0 0 30px #0009, 0 24px 80px #000c;
+}
+.gate-card::before, .gate-card::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 7px;
+  border: 1px solid var(--brass-dim);
+}
+.gate-card::after {
+  inset: 5px;
+  border: 2px solid var(--brass-hi);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    0 22px, 100% 22px, 100% calc(100% - 22px), 0 calc(100% - 22px), 0 22px,
+    0 0, 22px 0, 22px 100%, calc(100% - 22px) 100%, calc(100% - 22px) 0);
+}
+.wax {
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translate(-50%, -50%) rotate(-7deg);
+  display: grid;
+  place-items: center;
+  width: 4.5rem; aspect-ratio: 1;
+  border-radius: 48% 53% 48% 51%;
+  background: radial-gradient(circle at 38% 34%, #ac3927, var(--seal) 45%, #541109 70%);
+  border: 1px solid #c66543;
+  box-shadow: inset 2px 3px 4px #f5966b66, inset -3px -4px 7px #2c0505, 0 4px 12px #000c, var(--glow);
+  color: #f2ce91;
+  font: 600 2.3rem/1 var(--display);
+  text-shadow: 0 2px 2px #360904;
+}
+.wax::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 3px double #d58156; box-shadow: inset 0 2px 4px #420906; }
+.gate h1 {
+  font: 600 clamp(1.55rem, 3vw, 2.4rem)/1.25 var(--display);
+  text-transform: uppercase;
+  color: #f0d9ab;
+  letter-spacing: .065em;
+  margin: 0;
+  text-shadow: 0 2px 4px #000, 0 0 24px #d9913b48;
+}
+.gate-caption { font: italic 1.25rem/1.4 var(--serif); margin: .4rem 0 0; }
+.ornament { display: flex; align-items: center; gap: .85rem; color: var(--brass-hi); font-size: .65rem; margin: 1rem 0 1.4rem; }
+.ornament::before, .ornament::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--brass)); }
+.ornament::after { transform: rotate(180deg); }
+.gate-card form { text-align: left; }
+.gate-card input { padding: .75rem .85rem; background: #090909a8; border-color: var(--iron-hi); }
+.gate-card input:focus { border-color: var(--brass-hi); box-shadow: 0 0 0 2px var(--amber-soft); }
+.gate-card label, .creation label { font-size: .8rem; color: var(--ink); }
+.gate-card button { width: 100%; margin-top: .65rem; min-height: 46px; }
+.gate-card button.primary, .creation button.primary {
+  background: linear-gradient(#eac27a, #c18c44);
+  color: #231407;
+  text-transform: uppercase;
+  font: 700 .92rem var(--display);
+  border: 1px solid #eac27a;
+  letter-spacing: .12em;
+  box-shadow: inset 0 0 0 3px #93672c, inset 0 0 0 4px #eac27a, 0 4px 14px #0008;
+  min-height: 48px;
+}
+.gate-card button.primary:hover:enabled, .creation button.primary:hover:enabled { background: #f2cf8a; box-shadow: var(--glow); color: var(--coal); }
+.gate-note { font-size: .84rem; line-height: 1.75; margin: 1.45rem 0 0; color: var(--ink-dim); }
+.gate-note a { color: #ddbb7d; text-underline-offset: 3px; }
+.gate-reason { text-wrap: pretty; }
+@media (max-width: 760px) {
+  .gate { justify-items: center; padding: 4rem 1.2rem 2rem; }
+  .gate h1 { font-size: clamp(1.15rem, 6.6vw, 2rem); }
+  .gate-landscape { object-position: 72% 50%; }
+}

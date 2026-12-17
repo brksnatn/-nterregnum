@@ -1,6 +1,7 @@
 // Cemiyet Konakları (Lonca Sistemi): cemiyet listesi/kurma, Konak & Binalar, Üyeler & Yönetim,
 // haftalık Cemiyet Baskını ve Cemiyet Savaşları. Kasa, bina, rütbe, baskın canı, savaş zinciri ve ödüller
 // sunucuda çözülür (guild_* RPC'leri + Edge Function "battle"); ekran yalnızca sunucunun değerlerini gösterir.
+import { buildingHeader } from '../ui/shell.js'
 import {
   battle, errorText, guildApplicationCancel, guildApply, guildBrowse, guildCreate, guildDecide, guildDeposit, guildKick,
   guildLeave, guildLinkTopic, guildOverview, guildRaidOverview, guildSetRank, guildTopicCandidates, guildUpdate, guildUpgrade,
@@ -34,7 +35,7 @@ const LEDGER_TR = { bagis: 'Bağış', bina_konak: 'Ana Konak yükseltildi', bin
 const ledgerText = (r) => LEDGER_TR[r] || (r?.startsWith('baskin_kat_') ? `Baskın katı ${r.slice(11)} ödülü` : r)
 const TOPIC_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
-export async function renderGuild(root, { state, character, catalog, tab = 'konak', onBattle, onResume, onMap, onRoom, onLogout }) {
+export async function renderGuild(root, { state, character, catalog, tab = 'konak', onBattle, onResume, onMap }) {
   setScene('tavern')
   let current = tab
   let ov = null // guild_overview (null: yükleniyor; { guild: null }: cemiyetsiz)
@@ -368,12 +369,8 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
       content = h('div', { class: 'frame' }, tabs, panel)
     }
     mount(body,
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Cemiyet Konakları', h('small', null, 'Interregnum · Lonca')),
-        h('div', { class: 'row' },
-          h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'),
-          h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
-          h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      buildingHeader('Cemiyet Konakları', onMap,
+        `${ov?.guild ? ov.guild.name + ' · ' : ''}${nf.format(ov?.my_gold ?? character.gold)} altın`),
       open && h('div', { class: 'frame', style: { borderColor: 'var(--ember)' } },
         h('h2', null, 'Yarım kalmış bir savaşın var'),
         h('p', { class: 'muted' }, 'Açık savaşı bitirmeden baskına çıkamazsın.'),

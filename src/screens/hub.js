@@ -1,5 +1,6 @@
 // Kuzgun Hanı (mühürlü kontrat fermanları · Gece Nöbeti · Kelle Ödülü Panosu) ve Karakter Odası
 // (Kuşanım kâğıt bebeği · Statlar · Taktik Planı). Zar, ödül ve kurallar sunucuda; burada yalnızca gösterim.
+import { buildingHeader } from '../ui/shell.js'
 import { battle, errorText, myGambit, myItems, nightWatchClaim, nightWatchStart, saveGambit, setPortrait, statAllocate } from '../lib/api.js'
 import { h, mount, nf, setScene, signed, STAT_LABEL, STAT_NAME, STATS, statMod } from '../ui/dom.js'
 import { countdown } from '../ui/hud.js'
@@ -153,9 +154,8 @@ export function renderRoom(root, { user, state, catalog, onMap, onHan }) {
   mount(
     root,
     h('div', { class: 'page wide' },
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Karakter Odası', h('small', null, `${c.name} · ${cls.name} · Seviye ${c.level}`)),
-        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onHan }, 'Kuzgun Hanı'), h('button', { class: 'small ghost', onclick: onMap }, 'Şehir Haritası'))),
+      buildingHeader('Karakter Odası', onMap, `${c.name} · ${cls.name} · Seviye ${c.level}`,
+        h('button', { class: 'small', onclick: onHan }, 'Kuzgun Hanı')),
       tabs, body),
   )
   show(roomTab)
@@ -302,9 +302,9 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
   mount(
     root,
     h('div', { class: 'page wide' },
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Kuzgun Hanı', h('small', null, 'Fermanlar, nöbetler ve kelle ilanları')),
-        h('div', { class: 'row' }, h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'), h('button', { class: 'ghost small', onclick: onReload }, 'Yenile'), h('button', { class: 'ghost small', onclick: onMap }, 'Şehir Haritası'))),
+      buildingHeader('Kuzgun Hanı', onMap, `Enerji ${state.resources?.energy ?? '—'} · ${nf.format(state.character.gold)} altın`,
+        [h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
+          h('button', { class: 'ghost small', onclick: onReload }, 'Yenile')]),
       msg, tabs, body),
   )
   show(current)

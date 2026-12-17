@@ -1,0 +1,153 @@
+/* HUD yüksekliğini ResizeObserver ölçer. */
+html { scroll-padding-top: calc(var(--hud-h) + 12px); }
+.hud { background: linear-gradient(115deg, #241e18, var(--coal) 32%, var(--coal) 68%, #211d19); }
+.hud-class { text-overflow: ellipsis; overflow: hidden; }
+.hud-meter-top { font-size: .8rem; }
+.hud-meter-lbl, .hud-ticket-lbl { font-size: .67rem; letter-spacing: .06em; }
+.hud-xp-lbl, .hud-ticket-next { color: var(--ink-dim); font-size: .7rem; }
+.hud-ticket { font-size: .73rem; }
+.hud-meters { gap: .25rem 1rem; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
+.hud-right button { min-height: 36px; }
+.hud-gold { border: 0; background: none; padding-inline: .2rem; }
+.hud-ticket.watch { white-space: nowrap; }
+.hud-map .short-label { display: none; }
+.hud-map { white-space: nowrap; }
+@media (max-width: 1220px) {
+  .hud-link { display: none; }
+  .hud-inner { padding-inline: 1rem; gap: 1rem; }
+}
+@media (max-width: 1000px) {
+  .hud-inner { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .6rem 1rem; }
+  .hud-meters { grid-row: 2; grid-column: 1 / -1; }
+  .hud-portrait { width: 42px; height: 42px; }
+}
+@media (max-width: 600px) {
+  .hud-inner { padding: .55rem .7rem; }
+  .hud-right { gap: .3rem; }
+  .hud-map .full-label { display: none; }
+  .hud-map .short-label { display: inline; }
+  .hud-right button.small { font-size: .78rem; padding-inline: .4rem; }
+  .hud-char { font-size: .92rem; }
+  .hud-tag { font-size: .65rem; }
+  .hud-gold { font-size: .8rem; gap: .25rem; }
+  .hud-meter-top { font-size: .7rem; gap: .2rem; flex-wrap: wrap; }
+  .hud-next { font-size: .61rem; }
+  .hud-tickets { gap: .3rem; }
+  .hud-ticket { font-size: .66rem; gap: .25rem; padding-inline: .25rem; }
+  .hud-ticket-next { font-size: .62rem; }
+  .hud-ticket-lbl, .hud-meter-lbl { font-size: .6rem; }
+}
+@media (max-width: 430px) {
+  .hud-name-top { flex-wrap: wrap; gap: 0 .3rem; }
+  .hud-id { gap: .6rem; }
+  .hud-class { font-size: .82rem; }
+  .hud-right { display: grid; grid-template-columns: auto auto; gap: .1rem .35rem; }
+  .hud-gold { grid-column: 1 / -1; justify-self: end; }
+  .hud-right button.small { min-height: 32px; }
+  .hud-meters { column-gap: .6rem; }
+}
+
+/* Tüm mekânlarda aynı dönüş yolu ve tek satır kaynak özeti. */
+.building-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-lg);
+  padding: 1rem 1.25rem;
+  border-block: 1px solid var(--brass-dim);
+  background: linear-gradient(105deg, #4a322261, #151311ed 60%, #14181ed9);
+  box-shadow: var(--shadow);
+}
+.building-title { min-width: 0; }
+.building-head h1 { text-wrap: balance; color: #efdaaF; }
+.resource-line {
+  display: flex; align-items: center; gap: .85rem; flex-wrap: nowrap;
+  font: .84rem/1.6 var(--mono); color: var(--ink); margin-top: .35rem;
+  white-space: nowrap; overflow-x: auto;
+}
+.resource-line::before { content: '◆'; color: var(--flame); font-size: .6rem; }
+.building-links { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+button.return-map { border-color: var(--brass); padding: .58rem .85rem; color: #ebca91; }
+@media (max-width: 600px) {
+  .building-head { padding: .8rem; gap: .6rem; }
+  .building-links { width: 100%; }
+  .return-map { order: -1; }
+  .resource-line { font-size: .76rem; }
+}
+
+/* Harita ile etkileşim alanları aynı 16:9 düzlemde kalır. */
+.citymap-wrap {
+  height: calc(100vh - var(--hud-h));
+  height: calc(100dvh - var(--hud-h));
+  min-height: 260px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--coal);
+}
+.citymap-area {
+  container-type: size;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  background: radial-gradient(ellipse, var(--slate), var(--coal) 85%);
+}
+.citymap-stage {
+  position: relative;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-inline: auto;
+  height: clamp(100cqh, 56.25cqw, 119cqh);
+  width: clamp(177.7778cqh, 100cqw, 211.5556cqh);
+  line-height: 0;
+}
+.citymap-stage > img { display: block; height: 100%; width: auto; }
+.citymap-stage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 80px #060403b3;
+}
+.citymap-area > .alert { margin: 2rem; }
+.spot:hover, .spot:focus-visible { z-index: 2; }
+.spot .plaque { max-width: min(65vw, 16rem); white-space: normal; width: max-content; font-size: clamp(.78rem, 1.05vw, 1rem); }
+.spot[data-location=kara_borsa] .plaque { left: 56%; bottom: 22%; }
+.spot[data-location=daragaci_meydani] .plaque { bottom: 30%; }
+.spot[data-location=demirci_saatci] .plaque { left: 40%; bottom: 22%; }
+.quickbar {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 1px;
+  padding: .5rem 1vw;
+  background: linear-gradient(var(--coal-3), var(--coal));
+  border-top: 1px solid var(--bronze);
+  box-shadow: 0 -6px 24px #0008;
+  z-index: 1;
+}
+.quickbar button.small {
+  background: transparent;
+  border: 0;
+  border-inline-start: 1px solid var(--iron-hi);
+  box-shadow: none;
+  color: var(--ink);
+  padding: .3rem .2rem;
+  font: 600 clamp(.84rem, 1.23vw, 1.15rem)/1.15 var(--serif);
+  min-height: 42px;
+}
+.quickbar button:first-child { border: none; }
+.quickbar button:hover:enabled, .quickbar button:focus-visible {
+  background: radial-gradient(ellipse at 50% 105%, #d9913b38, transparent 70%);
+  color: #f2ca81;
+  box-shadow: none;
+}
+@media (max-width: 800px) {
+  .quickbar { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: .3rem; }
+  .quickbar button.small { font-size: .94rem; min-height: 44px; background-color: #ffffff04; }
+  .quickbar button:nth-child(3n+1) { border: none; }
+}
+@media (max-height: 540px) {
+  .quickbar { display: flex; overflow-x: auto; padding: .15rem; }
+  .quickbar button.small { padding-inline: .75rem; flex: 1 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate::after, .spot::before, .spot .plaque, .hud i { animation: none; transition: none; }
+}

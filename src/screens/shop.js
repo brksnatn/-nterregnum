@@ -1,5 +1,6 @@
 // Demirci & Saatçi Çarşısı: NPC dükkânı. Teklifler, fiyatlar ve nadirlikler sunucudan gelir (game.shop_offers);
 // satın alma ve geri satma game.shop_buy / game.shop_sell RPC'leriyle atomik yapılır.
+import { buildingHeader } from '../ui/shell.js'
 import { errorText, myItems, shopBuy, shopOffers, shopSell } from '../lib/api.js'
 import { h, mount, nf, setScene } from '../ui/dom.js'
 import { SLOT_NAME, itemCard, itemIcon, rarityName } from '../ui/items.js'
@@ -10,7 +11,7 @@ const GROUPS = [
   ['Tılsım, Yüzük ve Kemer', ['yuzuk', 'tilsim', 'iksir_kemeri']],
 ]
 
-export async function renderShop(root, { character, catalog, onMap, onRoom, onLogout }) {
+export async function renderShop(root, { character, catalog, onMap }) {
   setScene(null)
   let tab = 'buy'
   let data = null
@@ -96,15 +97,10 @@ export async function renderShop(root, { character, catalog, onMap, onRoom, onLo
   }
 
   function draw() {
-    const nav = h('div', { class: 'row' },
-      h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'),
-      h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
-      h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))
     mount(
       body,
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Demirci & Saatçi Çarşısı', h('small', null, 'Interregnum')),
-        h('div', { class: 'row' }, goldChip(), h('span', { class: 'chip' }, `Çanta ${data.bag_used} / ${data.bag_size}`), nav)),
+      buildingHeader('Demirci & Saatçi Çarşısı', onMap,
+        [goldChip(), h('span', null, `Çanta ${data.bag_used} / ${data.bag_size}`)]),
       note && h('div', { class: note.ok ? 'notice' : 'alert', role: note.ok ? 'status' : 'alert' }, note.text),
       h('div', { class: 'frame' },
         h('div', { class: 'tabs', role: 'tablist' },
@@ -119,6 +115,6 @@ export async function renderShop(root, { character, catalog, onMap, onRoom, onLo
     await refresh()
     draw()
   } catch (e) {
-    mount(body, h('div', { class: 'frame' }, h('h2', null, 'Çarşıya ulaşılamadı'), h('div', { class: 'alert' }, errorText(e)), h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => renderShop(root, { character, catalog, onMap, onRoom, onLogout }) }, 'Tekrar dene'), h('button', { onclick: onMap }, 'Şehir Haritası'))))
+    mount(body, h('div', { class: 'frame' }, h('h2', null, 'Çarşıya ulaşılamadı'), h('div', { class: 'alert' }, errorText(e)), h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => renderShop(root, { character, catalog, onMap }) }, 'Tekrar dene'), h('button', { onclick: onMap }, 'Şehir Haritası'))))
   }
 }

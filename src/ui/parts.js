@@ -1,6 +1,6 @@
 // Ortak arayüz parçaları: portre, durum etiketleri, savaş günlüğü satırı.
 import { h } from './dom.js'
-import { assetUrl } from '../lib/supabase.js'
+import { artwork } from './shell.js'
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI']
 
@@ -35,10 +35,10 @@ export function portrait({ path, label = '', n = 1, className = '' }) {
   )
   box.append(ph)
   if (path) {
-    const img = h('img', { alt: '', loading: 'lazy', decoding: 'async' })
-    img.addEventListener('load', () => ph.remove())
-    img.addEventListener('error', () => img.remove())
-    img.src = assetUrl(path)
+    const img = artwork(path, {
+      onload: () => ph.remove(),
+      onMissing: () => { ph.querySelector('.soon').textContent = 'Portre bulunamadı' },
+    })
     box.prepend(img)
   }
   return box

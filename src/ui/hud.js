@@ -1,7 +1,7 @@
 // Sabit üst HUD: portre · ad · seviye · sınıf · cemiyet etiketi | can · enerji (+geri sayım) · XP · biletler | altın · harita · çıkış.
 // Değerler character_state'ten gelir; mutasyon yapan her RPC / savaş hamlesinden sonra (ig:state-dirty) yeniden okunur.
 import { characterState, guildTag, myItems } from '../lib/api.js'
-import { assetUrl } from '../lib/supabase.js'
+import { artwork } from './shell.js'
 import { h, mount, nf } from './dom.js'
 import { summarize } from './loadout.js'
 
@@ -42,10 +42,7 @@ export function xpProgress(xpTable, level, xp) {
   return { pct: Math.max(0, Math.min(100, ((xp - lo) / (hi - lo)) * 100)), into: xp - lo, need: hi - lo, max: false }
 }
 
-/**
- * HUD'u `host` içine çizer. `getView()` geçerli ekranın adını verir (harita düğmesini vurgulamak için).
- * Dönen nesne: { update(state), destroy() }.
- */
+/** Savaşta anlık canı, şehirde kuşanımın verdiği azami canı gösterir. */
 export function createHud(host, { catalog, portraitFallback, onMap, onRoom, onLogout }) {
   let state = null
   let tag = null
@@ -53,12 +50,21 @@ export function createHud(host, { catalog, portraitFallback, onMap, onRoom, onLo
   let timer = null
   let alive = true
   let maxHp = null
+  let health = null
+  const size = new ResizeObserver(() => {
+    if (alive && host.offsetHeight) document.documentElement.style.setProperty('--hud-h', host.offsetHeight + 'px')
+  })
+  size.observe(host)
 
   const refresh = () => {
     clearTimeout(timer)
     timer = setTimeout(async () => {
       if (!alive) return
-      try { draw(await characterState()) } catch { /* HUD sessizce eski değerde kalır */ }
+      const before = state
+      try {
+        const updated = await characterState()
+        if (alive && before === state) draw(updated)
+      } catch { /* HUD sessizce eski değerde kalır */ }
     }, 450)
   }
   document.addEventListener('ig:state-dirty', refresh)
@@ -69,8 +75,10 @@ export function createHud(host, { catalog, portraitFallback, onMap, onRoom, onLo
     tagFor = gid
     tag = null
     if (!gid) return
-    try { tag = await guildTag(gid) } catch { tag = null }
-    if (alive && tagFor === gid) paint()
+    const result = await guildTag(gid).catch(() => null)
+    if (!alive || tagFor !== gid) return
+    tag = result
+    paint()
   }
 
   function paint() {
@@ -80,8 +88,7 @@ export function createHud(host, { catalog, portraitFallback, onMap, onRoom, onLo
     const cls = catalog.classById[c.class_id]
     const portrait = c.portrait_path || portraitFallback?.() || null
     const xp = xpProgress(catalog.xpTable, c.level, c.xp)
-    // Kalıcı can yok: her savaş tam canla başlar. Gösterilen değer, kuşanımla birlikte savaştaki azami candır.
-    const hp = maxHp ? { can: maxHp, max: maxHp } : null
+    const hp = health ?? (maxHp ? { can: maxHp, max: maxHp } : null)
 
     const energyExtra = r.energy < r.energy_max && r.energy_next_at
       ? h('span', { class: 'hud-next', title: 'Sonraki enerji puanına kalan süre' }, '+1 ', countdown(r.energy_next_at, { onDone: refresh, done: 'şimdi' }))
@@ -92,17 +99,20 @@ export function createHud(host, { catalog, portraitFallback, onMap, onRoom, onLo
       h('span', { class: 'mono' }, `${n ?? 0}/${max ?? 0}`),
       n < max && next ? h('span', { class: 'hud-ticket-next' }, countdown(next, { onDone: refresh })) : null)
 
+    const initial = h('span', { class: 'hud-portrait-ph' }, (c.name || '?').slice(0, 1))
+    const activeControl = document.activeElement
+    const focusIndex = [...host.querySelectorAll('button, a')].indexOf(activeControl)
     mount(host,
       h('div', { class: 'hud-inner' },
         h('div', { class: 'hud-id' },
           h('button', { type: 'button', class: 'hud-portrait', onclick: onRoom, title: 'Karakter Odası', 'aria-label': 'Karakter Odası' },
-            portrait ? h('img', { src: assetUrl(portrait), alt: '', decoding: 'async' }) : h('span', { class: 'hud-portrait-ph' }, (c.name || '?').slice(0, 1)),
+            initial, portrait && artwork(portrait),
             h('span', { class: 'hud-lvl mono', 'aria-label': `Seviye ${c.level}` }, c.level)),
           h('div', { class: 'hud-name' },
             h('div', { class: 'hud-name-top' }, h('span', { class: 'hud-char' }, c.name), tag && h('span', { class: 'hud-tag', title: tag.name }, `[${tag.tag}]`)),
             h('div', { class: 'hud-class' }, cls?.name || c.class_id, c.stat_points > 0 && h('span', { class: 'hud-points', title: 'Dağıtılmamış stat puanı' }, ` · +${c.stat_points} puan`)))),
         h('div', { class: 'hud-meters' },
-          hp && meter('hp', 'Can', hp.can, hp.max),
+          hp ? meter('hp', 'Can', hp.can, hp.max) : h('span', { class: 'muted small' }, 'Can —'),
           meter('en', 'Enerji', r.energy ?? 0, r.energy_max ?? 0, energyExtra),
           h('div', { class: 'hud-xp', title: xp.max ? 'Azami seviye' : `${nf.format(xp.into)} / ${nf.format(xp.need)} XP` },
             h('div', { class: 'bar xp thin' }, h('i', { style: { width: `${xp.pct}%` } })),
@@ -112,10 +122,12 @@ export function createHud(host, { catalog, portraitFallback, onMap, onRoom, onLo
             ticket('Arena', r.arena_tickets, r.arena_ticket_max, r.arena_next_at, 'Arena bileti'),
             state.night_watch && h('span', { class: 'hud-ticket watch', title: 'Gece Nöbeti sürüyor' }, h('span', { class: 'hud-ticket-lbl' }, 'Nöbet'), countdown(state.night_watch.ends_at, { done: 'bitti' })))),
         h('div', { class: 'hud-right' },
-          h('span', { class: 'hud-gold', title: 'Altın' }, h('span', { class: 'hud-coin', 'aria-hidden': 'true' }), h('span', { class: 'mono' }, nf.format(c.gold))),
-          h('button', { type: 'button', class: 'small hud-map', onclick: onMap }, 'Şehir Haritası'),
+          h('span', { class: 'hud-gold', title: 'Altın', role: 'img', 'aria-label': nf.format(c.gold) + ' altın' }, h('span', { class: 'hud-coin', 'aria-hidden': 'true' }), h('span', { class: 'mono' }, nf.format(c.gold))),
+          h('button', { type: 'button', class: 'small hud-map', onclick: onMap, 'aria-label': 'Şehir Haritası' },
+            h('span', { class: 'full-label' }, 'Şehir Haritası'), h('span', { class: 'short-label' }, 'Harita')),
           h('a', { class: 'hud-link', href: FORUM_URL, title: 'Malikane forumuna dön' }, 'Foruma dön'),
           h('button', { type: 'button', class: 'ghost small', onclick: onLogout }, 'Çıkış'))))
+    if (focusIndex >= 0) host.querySelectorAll('button, a')[focusIndex]?.focus({ preventScroll: true })
   }
 
   async function loadHp() {
@@ -123,23 +135,34 @@ export function createHud(host, { catalog, portraitFallback, onMap, onRoom, onLo
     if (!c) return
     try {
       const eq = (await myItems()).filter((i) => i.equipped)
+      if (state?.character !== c) return
       maxHp = summarize(catalog, c, eq).hp
-    } catch { maxHp = null }
+    } catch { if (state?.character === c) maxHp = null }
     if (alive) paint()
   }
 
   function draw(s) {
     state = s
-    paint()
     loadTag()
+    paint()
     loadHp()
   }
 
   return {
-    update: draw,
+    update(s) {
+      health = null
+      draw(s)
+    },
+    setHealth(can, max) {
+      if (!alive) return
+      health = { can, max }
+      paint()
+    },
     refresh,
     destroy() {
       alive = false
+      size.disconnect()
+      document.documentElement.style.removeProperty('--hud-h')
       clearTimeout(timer)
       document.removeEventListener('ig:state-dirty', refresh)
       mount(host)

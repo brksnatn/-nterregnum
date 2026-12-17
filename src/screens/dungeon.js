@@ -1,6 +1,7 @@
 // Katedral Mahzeni & Sınır Kapısı: Solo Zindan Katları, Kelle Ödülü Panosu, Dünya Boss'u.
 // Katlar, ilanlar, boss canı ve ödül önizlemeleri sunucudan gelir (dungeon_overview / bounty_board / boss_overview);
 // savaşlar Edge Function "battle" ile (kind: zindan | kelle | boss) sunucuda çözülür.
+import { buildingHeader } from '../ui/shell.js'
 import { battle, bossOverview, bountyBoard, dungeonOverview, errorText } from '../lib/api.js'
 import { h, mount, nf, setScene, signed, STAT_LABEL } from '../ui/dom.js'
 import { rarityName } from '../ui/items.js'
@@ -56,7 +57,7 @@ function dropLine(catalog, d, extra = '') {
 }
 
 // `embedded`: yalnızca tek sekmenin paneli çizilir (Kuzgun Hanı'ndaki Kelle Ödülü Panosu gibi), başlık/sekme/sahne yok.
-export async function renderDungeon(root, { state, character, catalog, tab = 'solo', onBattle, onResume, onMap, onRoom, onLogout, embedded = false }) {
+export async function renderDungeon(root, { state, character, catalog, tab = 'solo', onBattle, onResume, onMap, embedded = false }) {
   if (!embedded) setScene('battle')
   let current = tab
   let data = {}
@@ -224,13 +225,8 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
     const panel = data[current] ? { solo: soloTab, kelle: kelleTab, boss: bossTab }[current]() : h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Kapılar açılıyor…'))
     if (embedded) return mount(body, msg(), panel)
     mount(body,
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Katedral Mahzeni & Sınır Kapısı', h('small', null, 'Interregnum')),
-        h('div', { class: 'row' },
-          energy != null && h('span', { class: 'chip brass' }, `Enerji ${energy}`),
-          h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'),
-          h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
-          h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      buildingHeader({ solo: 'Katedral Mahzeni', boss: 'Sınır Kapısı', kelle: 'Kelle Ödülü Panosu' }[current], onMap,
+        current === 'solo' ? `Zindan bileti ${data.solo?.tickets ?? res.dungeon_tickets ?? '—'}` : `Enerji ${energy ?? '—'}`),
       open && h('div', { class: 'frame', style: { borderColor: 'var(--ember)' } },
         h('h2', null, 'Yarım kalmış bir savaşın var'),
         h('p', { class: 'muted' }, 'Açık savaşı bitirmeden yeni savaşa giremezsin.'),

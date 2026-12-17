@@ -1,13 +1,14 @@
 // Simyacı & Zırhçı Atölyesi: yükseltme (+1..+5), tek affix yenileme, rün / mühür soketi ve parçalama.
 // Şanslar, bedeller ve sonuçlar sunucudan gelir (workshop_overview, item_upgrade, item_reroll, item_socket,
 // rune_craft, item_salvage); istemci yalnızca önizleme gösterir. Başarısız yükseltmede eşya kırılmaz.
+import { buildingHeader } from '../ui/shell.js'
 import { errorText, itemReroll, itemSalvage, itemSocket, itemUpgrade, myItems, runeCraft, workshopOverview } from '../lib/api.js'
 import { h, mount, nf, setScene } from '../ui/dom.js'
 import { SLOT_NAME, affixText, itemCard, itemIcon, mainMat, rarityName, upgradeAffixes, upgradeText } from '../ui/items.js'
 
 const TABS = [['upgrade', 'Yükseltme'], ['reroll', 'Özellik Yenileme'], ['socket', 'Mühür / Rün Soketi'], ['salvage', 'Parçalama']]
 
-export async function renderWorkshop(root, { character, catalog, onMap, onRoom, onLogout }) {
+export async function renderWorkshop(root, { character, catalog, onMap }) {
   setScene(null)
   let tab = 'upgrade'
   let ov = null
@@ -221,14 +222,8 @@ export async function renderWorkshop(root, { character, catalog, onMap, onRoom, 
   function draw() {
     const panel = { upgrade: upgradeTab, reroll: rerollTab, socket: socketTab, salvage: salvageTab }[tab]()
     mount(body,
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Simyacı & Zırhçı Atölyesi', h('small', null, 'Interregnum')),
-        h('div', { class: 'row' },
-          h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'),
-          h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
-          h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      buildingHeader('Simyacı & Zırhçı Atölyesi', onMap, `${nf.format(ov.gold)} altın`),
       h('div', { class: 'frame ws-bank' },
-        h('span', { class: 'chip brass gold-chip' }, `${nf.format(ov.gold)} altın`),
         ['demir_parcasi', 'deri_parcasi', 'kemik_tozu', 'okult_tozu', 'pirinc_disli'].map((id) => h('span', { class: 'chip', title: catalog.stackById[id]?.description }, `${matName(id)} ${nf.format(have(id))}`)),
         ov.runes.map((r) => h('span', { class: 'chip good' }, `${matName(r.id)} ×${r.qty}`))),
       note && h('div', { class: note.ok ? 'notice' : note.soft ? 'notice warn' : 'alert', role: note.ok ? 'status' : 'alert' }, note.text),
@@ -245,6 +240,6 @@ export async function renderWorkshop(root, { character, catalog, onMap, onRoom, 
     draw()
   } catch (e) {
     mount(body, h('div', { class: 'frame' }, h('h2', null, 'Atölyeye ulaşılamadı'), h('div', { class: 'alert' }, errorText(e)),
-      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => renderWorkshop(root, { character, catalog, onMap, onRoom, onLogout }) }, 'Tekrar dene'), h('button', { onclick: onMap }, 'Şehir Haritası'))))
+      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => renderWorkshop(root, { character, catalog, onMap }) }, 'Tekrar dene'), h('button', { onclick: onMap }, 'Şehir Haritası'))))
   }
 }

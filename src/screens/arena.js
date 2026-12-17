@@ -1,6 +1,7 @@
 // Darağacı Meydanı (PvP Arena): Şeref Puanı, Şeref Ligleri, rakip kartları, liderlik tablosu ve düello geçmişi.
 // Elo, lig, bilet, rakip seçimi ve savaş sunucuda çözülür (arena_* RPC'leri + Edge Function "battle");
 // ekran yalnızca sunucunun verdiği değerleri gösterir.
+import { buildingHeader } from '../ui/shell.js'
 import { arenaDuel, arenaHistory, arenaLeaderboard, arenaOpponents, arenaOverview, battle, errorText } from '../lib/api.js'
 import { h, mount, nf, setScene, signed } from '../ui/dom.js'
 import { logLine } from '../ui/parts.js'
@@ -18,7 +19,7 @@ const LEAGUE_CLS = { serseri: '', avci: 'brass', muhafiz: 'brass', yargic: 'good
 
 const when = (iso) => new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
-export async function renderArena(root, { state, character, catalog, tab = 'rakipler', onBattle, onResume, onMap, onRoom, onLogout }) {
+export async function renderArena(root, { state, character, catalog, tab = 'rakipler', onBattle, onResume, onMap, onRoom }) {
   setScene('arena')
   let current = tab
   let ov = null
@@ -167,12 +168,8 @@ export async function renderArena(root, { state, character, catalog, tab = 'raki
       h('button', { role: 'tab', 'aria-selected': String(current === id), class: current === id ? 'on' : '', onclick: () => select(id) }, label)))
     const panel = { rakipler: rivalsTab, liderlik: boardTab, gecmis: historyTab }[current]()
     mount(body,
-      h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, 'Darağacı Meydanı', h('small', null, 'Interregnum · Arena')),
-        h('div', { class: 'row' },
-          h('button', { class: 'small', onclick: onMap }, 'Şehir Haritası'),
-          h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
-          h('button', { class: 'ghost small', onclick: onLogout }, 'Çıkış'))),
+      buildingHeader('Darağacı Meydanı', onMap,
+        ov ? `Şeref ${nf.format(ov.honor)} · Arena bileti ${ov.tickets} / ${ov.ticket_max}` : 'Arena bilgileri bekleniyor…'),
       open && h('div', { class: 'frame', style: { borderColor: 'var(--ember)' } },
         h('h2', null, 'Yarım kalmış bir savaşın var'),
         h('p', { class: 'muted' }, 'Açık savaşı bitirmeden yeni savaşa giremezsin.'),

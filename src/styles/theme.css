@@ -1,0 +1,66 @@
+/* ==========================================================================================
+   Interregnum · "Küller ve Gaz Lambaları"
+   Kömür zemin, parşömen kartlar, ince pirinç/demir çift çerçeveler, gaz lambası kehribarı.
+   SVG ya da çizgi film simgesi yok: yalnızca WebP görseller, CSS dokuları ve tipografik işaretler.
+   ========================================================================================== */
+:root {
+  /* zemin */
+  --coal: #0d0c0b;
+  --coal-2: #151311;
+  --coal-3: #1c1916;
+  --coal-4: #24201c;
+  /* metal */
+  --brass: #8c6d3f;
+  --brass-hi: #b8935a;
+  --brass-dim: #5e4a2c;
+  --iron: #38312a;
+  --iron-hi: #4a4138;
+  /* ışık ve mühür */
+  --amber: #e0a13a;
+  --amber-soft: rgba(224,161,58,.14);
+  --seal: #8f241e;
+  --seal-hi: #c0392b;
+  --poison: #3d7a47;
+  --poison-hi: #6fae78;
+  --ice: #8fb0bf;
+  /* yazı */
+  --ink: #D8CCB8;
+  --ink-dim: #a89d8a;
+  --ink-faint: #6f6555;
+  /* eski adlar (ekran modülleri bunları kullanıyor) */
+  --parchment: var(--ink);
+  --parchment-dim: var(--ink-dim);
+  --blood: var(--seal);
+  --blood-bright: var(--seal-hi);
+  --moss: var(--poison-hi);
+  --ember: var(--amber);
+  /* yazı aileleri */
+  --display: 'Cinzel', 'Cormorant Garamond', 'Iowan Old Style', Palatino, Georgia, serif;
+  --serif: 'Cormorant Garamond', 'Lora', 'Iowan Old Style', Palatino, Georgia, serif;
+  --sans: 'Lora', 'Iowan Old Style', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* ölçüler */
+  --hud-h: 96px;
+  --night: #14181E;
+  --bronze: #8F7343;
+  --umber: #4A3222;
+  --slate: #3A4F63;
+  --flame: #D9913B;
+  --gilt: #d4af37;
+  --space-sm: .5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --glow: 0 0 20px rgba(224,161,58,.22);
+  --ease: .2s ease;
+  --radius: 2px;
+  --card-bg: linear-gradient(180deg, var(--coal-3) 0%, var(--coal-4) 100%);
+  --card-inset: inset 0 1px 0 rgba(232,220,196,.04), inset 0 0 40px rgba(0,0,0,.45);
+  --shadow: 0 10px 30px rgba(0,0,0,.55);
+  --plate: 0 0 0 1px #000, 0 0 0 3px rgba(13,12,11,.85), 0 0 0 4px var(--iron);
+}
+
+.rar-siradan { --rar: #6e6a63; --rar-text: #c9c5bc; }
+.rar-islenmis { --rar: #4a7c59; --rar-text: #9fd1ad; --rar-glow: rgba(74,124,89,.3); }
+.rar-nadir { --rar: #3b6998; --rar-text: #9cc2ea; --rar-glow: rgba(59,105,152,.45); }
+.rar-kadim { --rar: #7b4b94; --rar-text: #d3a8ea; --rar-glow: rgba(123,75,148,.5); }
+.rar-yadigar { --rar: #c84b31; --rar-text: #f2cf6a; --rar-glow: rgba(212,175,55,.5); }

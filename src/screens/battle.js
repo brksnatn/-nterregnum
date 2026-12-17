@@ -53,7 +53,7 @@ function timelineLine(e) {
   return el
 }
 
-export function renderBattle(root, { resp, title, catalog, onHome, homeLabel = 'Hana dön', portraitPath = null }) {
+export function renderBattle(root, { resp, title, catalog, onHome, homeLabel = 'Hana dön', portraitPath = null, onHealth }) {
   setScene(resp.kind === 'arena' ? 'arena' : 'battle')
   let view = resp.view
   let status = resp.status
@@ -123,6 +123,7 @@ export function renderBattle(root, { resp, title, catalog, onHome, homeLabel = '
   }
 
   function drawDuel() {
+    onHealth?.(view.A.can, view.A.max_can)
     drawCenter()
     mount(duelBox, combatant(view.A, 'A'), center, combatant(view.D, 'D'))
   }

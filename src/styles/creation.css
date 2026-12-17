@@ -1,0 +1,82 @@
+.creation { max-width: 1170px; padding-inline: clamp(.9rem, 2.5vw, 2.5rem); }
+.creation > header { margin: 0 0 var(--space-lg); border-bottom: 1px solid var(--brass-dim); padding-bottom: 1rem; }
+.creation h1, .building-head h1 { font: 600 clamp(1.45rem, 2.5vw, 2.15rem)/1.13 var(--serif); margin: 0; letter-spacing: .03em; }
+.creation-layout {
+  display: grid;
+  grid-template-columns: minmax(270px, .68fr) minmax(0, 1.32fr);
+  align-items: start;
+  gap: clamp(1rem, 2.5vw, 2rem);
+}
+.creation-layout > .frame { min-width: 0; }
+.creation-preview { padding: .65rem; }
+@media (min-height: 760px) and (min-width: 901px) {
+  .creation-preview { position: sticky; top: var(--space-md); }
+}
+.hero-art { position: relative; }
+.hero-art .portrait { max-height: 53dvh; aspect-ratio: 4/5; }
+.hero-art img { object-position: center 22%; }
+.hero-legend {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(transparent, #0d0c0bde 60%, var(--coal));
+  text-align: center;
+  padding: 4rem .5rem 1rem;
+  font: 500 1rem var(--serif);
+  color: #e6c58a;
+  letter-spacing: .08em;
+}
+.hero-name { color: var(--ink); font: 600 1.8rem/1.1 var(--serif); margin-bottom: .25rem; overflow-wrap: anywhere; }
+.hero-stats { padding: .7rem; white-space: pre-wrap; text-align: center; color: var(--amber); background: var(--coal); border-bottom: 1px solid var(--brass-dim); }
+.hero-stats small { display: block; color: var(--ink-dim); font: .8rem var(--sans); }
+.hero-lore { padding: var(--space-md) .65rem 0; font-size: .92rem; }
+.hero-lore strong { color: #e6c58a; font: 600 1.16rem var(--serif); }
+.creation-controls { border: 0; padding: 0; margin: 0; min-width: 0; }
+.creation h2 { font: 600 .9rem var(--display); letter-spacing: .1em; color: #dec08a; margin: 1.2rem 0 .6rem; }
+.class-grid, .portrait-picks, .attribute-grid { display: grid; gap: var(--space-sm); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.class-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.class-grid button, .portrait-picks button {
+  display: flex; align-items: center; gap: .55rem; text-align: left;
+  padding: .3rem; font: 600 1.05rem var(--serif);
+  background: linear-gradient(100deg, var(--coal-3), var(--coal));
+}
+.class-grid img, .portrait-picks img { width: 30%; height: 54px; object-fit: cover; object-position: center 15%; }
+.class-grid small { display: block; font: .71rem/1.4 var(--sans); color: var(--ink-dim); }
+.creation button[aria-pressed=true] {
+  background: linear-gradient(110deg, var(--umber), var(--coal-3));
+  border-color: var(--amber);
+  color: #ffe6b3;
+  box-shadow: inset 0 -2px var(--flame);
+}
+.portrait-picks img { width: 3rem; }
+.point-title { margin: 1.25rem 0 .45rem; border-top: 1px solid var(--iron-hi); padding-top: 1rem; }
+.point-title h2 { margin: 0; }
+.point-title .mono { font-size: .84rem; color: var(--amber); }
+.attribute-grid { margin: .85rem 0 1.25rem; }
+.attribute, .stepper { display: flex; align-items: center; justify-content: space-between; }
+.attribute { background: #0d0c0b91; border-left: 2px solid var(--brass-dim); padding: .4rem .55rem; font-size: .9rem; }
+.bonus { color: var(--amber); }
+.stepper .mono { display: grid; text-align: center; min-width: 2.55rem; line-height: 1.1; font-size: 1rem; }
+.stepper small, .cost { display: block; color: var(--ink-dim); font-size: .74rem; }
+.stepper button { font: 1rem var(--mono); padding: 0; width: 2.25rem; height: 2.45rem; }
+.mobile-preview { display: none; }
+@media (max-width: 900px) {
+  .creation-layout { grid-template-columns: minmax(0, 1fr); }
+  .creation-preview { display: grid; grid-template-columns: 38% 1fr; align-items: center; }
+  .hero-art { grid-row: span 2; }
+  .hero-name { font-size: 1.35rem; }
+  .hero-lore { padding: .7rem .85rem 0; }
+  .mobile-preview { display: block; }
+}
+@media (max-width: 620px) {
+  .creation-layout > .frame { padding: .8rem; }
+  .creation-preview { grid-template-columns: 1fr; }
+  .hero-art .portrait { aspect-ratio: 5/4; }
+  .hero-lore { font-size: .86rem; padding-inline: .25rem; }
+  .creation h1 { font-size: 1.32rem; }
+  .class-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .class-grid button, .portrait-picks button { font-size: .93rem; gap: .35rem; overflow-wrap: anywhere; }
+  .portrait-picks img { width: 32%; }
+  .attribute-grid { grid-template-columns: 1fr; }
+  .stepper button { width: 44px; height: 44px; }
+  .creation button.primary { width: 100%; }
+}
