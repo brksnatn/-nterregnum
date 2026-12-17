@@ -73,7 +73,7 @@ export async function renderArena(root, { state, character, catalog, tab = 'raki
         stat('Arena Bileti', `${ov.tickets} / ${ov.ticket_max}`, ov.next_ticket_at && h('div', { class: 'muted small' }, 'Sonraki bilet: ', until(ov.next_ticket_at))),
         stat('Sıra', ov.rank ? `#${ov.rank}` : '—', h('div', { class: 'muted small' }, `${ov.wins} G · ${ov.losses} M · ${ov.draws} B`)),
         stat('Sezon sonu', until(ov.season.ends_at, 'bitti'))),
-      h('div', { class: 'bar en', role: 'progressbar', 'aria-valuenow': ov.honor, 'aria-valuemax': ceil || ov.honor }, h('i', { style: { width: `${pct}%` } })),
+      h('div', { class: 'bar en', role: 'progressbar', 'aria-label': 'Lig ilerlemesi · Şeref', 'aria-valuenow': ov.honor, 'aria-valuemax': ceil || ov.honor }, h('i', { style: { width: `${pct}%` } })),
       h('div', { class: 'muted small' }, ov.next_league
         ? `${ov.next_league_name} Ligi için ${nf.format(Math.max(0, ceil - ov.honor))} Şeref daha. `
         : 'Şeref Ligi\'nin zirvesindesin.'),

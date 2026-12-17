@@ -1,5 +1,5 @@
 /* HUD yüksekliğini ResizeObserver ölçer. */
-html { scroll-padding-top: calc(var(--hud-h) + 12px); }
+html:has(body.has-hud) { scroll-padding-top: calc(var(--hud-h) + 12px); }
 .hud { background: linear-gradient(115deg, #241e18, var(--coal) 32%, var(--coal) 68%, #211d19); }
 .hud-class { text-overflow: ellipsis; overflow: hidden; }
 .hud-meter-top { font-size: .8rem; }
@@ -94,6 +94,7 @@ button.return-map { border-color: var(--brass); padding: .58rem .85rem; color: #
   background: radial-gradient(ellipse, var(--slate), var(--coal) 85%);
 }
 .citymap-stage {
+  overflow: clip;
   position: relative;
   top: 50%;
   transform: translateY(-50%);
@@ -110,9 +111,6 @@ button.return-map { border-color: var(--brass); padding: .58rem .85rem; color: #
 .citymap-area > .alert { margin: 2rem; }
 .spot:hover, .spot:focus-visible { z-index: 2; }
 .spot .plaque { max-width: min(65vw, 16rem); white-space: normal; width: max-content; font-size: clamp(.78rem, 1.05vw, 1rem); }
-.spot[data-location=kara_borsa] .plaque { left: 56%; bottom: 22%; }
-.spot[data-location=daragaci_meydani] .plaque { bottom: 30%; }
-.spot[data-location=demirci_saatci] .plaque { left: 40%; bottom: 22%; }
 .quickbar {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -178,4 +176,46 @@ button.return-map { border-color: var(--brass); padding: .58rem .85rem; color: #
   color: var(--brass-hi);
   font: 1.1rem var(--serif);
   background: radial-gradient(ellipse, var(--umber), var(--coal));
+}
+
+/* Geniş sayılar ve uzun karakter adları HUD'u taşırmamalı. */
+.hud-meter-top { flex-wrap: wrap; }
+.hud-meter, .hud-meters { min-width: 0; }
+.hud-meter-val { white-space: nowrap; }
+.quickbar button.small { overflow-wrap: anywhere; }
+.quickbar button.small:focus-visible { outline-offset: -3px; }
+@media (max-width: 600px), (pointer: coarse) {
+  #app :is(input:not([type=checkbox],[type=radio]), select, textarea) { font-size: max(1rem, 16px); min-height: 44px; }
+  #app button:not(.spot,.bag-cell,.hud-portrait) { min-height: 44px; }
+  body .gambit-tools button, body .stat-tile .step button { min-width: 44px; }
+  .hud-portrait { width: 44px; height: 44px; }
+  .hud-ticket, .hud-ticket-next, .hud-meter-lbl, .hud-ticket-lbl, .hud-next { font-size: .7rem; }
+  .hud-meter-top { font-size: .75rem; }
+  .hud-tickets { gap: .22rem; }
+  .hud-ticket { gap: .2rem; padding-inline: .18rem; }
+  .resource-line { gap: .4rem; }
+}
+@media (max-height: 540px) and (min-width: 560px) {
+  .hud-inner { grid-template-columns: minmax(0,1fr) minmax(263px, 2fr) auto; padding: .35rem .6rem; gap: .65rem; }
+  .hud-meters { grid-column: 2; grid-row: 1; gap: .15rem .55rem; }
+  .hud-id { gap: .55rem; }
+  .hud-name-top { flex-wrap: wrap; gap: 0 .3rem; }
+  .hud-char { font-size: .86rem; }
+  .hud-class { font-size: .8rem; }
+  .hud-right { display: grid; grid-template-columns: auto auto; gap: .2rem; }
+  .hud-gold { grid-column: 1/-1; font-size: .83rem; justify-self: end; }
+  .hud-map .full-label { display: none; }
+  .hud-map .short-label { display: inline; }
+  .hud-right button.small { padding-inline: .4rem; }
+  .hud-meter-top, .hud-next, .hud-ticket { font-size: .7rem; gap: .15rem; }
+  .hud-ticket { padding-inline: .25rem; }
+  .hud-meters .bar { height: 6px; }
+  .citymap-wrap { min-height: 205px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -27,12 +27,35 @@ const QUICK = [
 export function renderMap(root, { onHan, onRoom, onShop, onDungeon, onWorkshop, onArena, onMarket, onGuild }) {
   setScene(null)
   const go = { han: onHan, room: onRoom, shop: onShop, dungeon: onDungeon, workshop: onWorkshop, arena: onArena, market: onMarket, guild: onGuild }
+  // Kaydırılmış bir haritada tabelayı görünür alanın içinde tut.
+  function placeSign(spot) {
+    const sign = spot.querySelector('.plaque')
+    const rect = spot.getBoundingClientRect()
+    const x = rect.left + rect.width / 2
+    const y = rect.top + rect.height * .78
+    const half = sign.offsetWidth / 2 + 14
+    const bounds = area.getBoundingClientRect()
+    const stage = spot.parentElement.getBoundingClientRect()
+    const left = Math.max(stage.left, bounds.left)
+    const right = Math.min(stage.right, bounds.right)
+    const center = Math.max(left + half, Math.min(x, right - half))
+    const bottom = Math.max(bounds.top + sign.offsetHeight + 10, Math.min(y, bounds.bottom - 12))
+    sign.style.left = (center - rect.left) + 'px'
+    sign.style.bottom = (rect.bottom - bottom) + 'px'
+  }
+
   const spots = LOCATIONS.map((l) =>
     h(
       'button',
       {
         type: 'button',
         dataset: { location: l.id },
+        onpointerenter: ev => placeSign(ev.currentTarget),
+        onfocus: ev => {
+          const spot = ev.currentTarget
+          if (spot.matches(':focus-visible')) spot.scrollIntoView({ block: 'nearest', inline: 'center' })
+          placeSign(spot)
+        },
         class: `spot${l.open ? ' open' : ''}`,
         style: { left: `${l.x}%`, top: `${l.y}%`, width: `${l.w}%`, height: `${l.h}%` },
         'aria-label': l.open ? l.name : `${l.name} (yakında açılıyor)`,
@@ -67,6 +90,18 @@ export function renderMap(root, { onHan, onRoom, onShop, onDungeon, onWorkshop, 
           title: LOCATIONS.find(l => l.open === id && l.tab === tab)?.name || label,
         }, label)))),
   )
-  // Dikey ekranda kaydırılabilir haritayı ortadan başlat.
-  requestAnimationFrame(() => { area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2 })
+  const alignSign = () => {
+    area.querySelectorAll('.spot:focus-visible, .spot:hover').forEach(placeSign)
+  }
+  area.addEventListener('scroll', alignSign, { passive: true })
+  const observer = new ResizeObserver(() => {
+    if (!area.isConnected) observer.disconnect()
+    else {
+      const focused = area.querySelector('.spot:focus-visible')
+      if (focused) focused.scrollIntoView({ block: 'nearest', inline: 'center' })
+      else area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2
+      alignSign()
+    }
+  })
+  observer.observe(area)
 }

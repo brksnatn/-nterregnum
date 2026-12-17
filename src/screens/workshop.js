@@ -98,7 +98,7 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
               h('span', { class: 'big' }, `%${row.chance}`),
               h('div', null,
                 h('div', { class: 'anvil-k' }, `+${it.upgrade} → +${to} başarı şansı`),
-                h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': row.chance, 'aria-valuemax': 100 }, h('i', { style: { width: `${row.chance}%` } })))),
+                h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Yükseltme başarı şansı', 'aria-valuenow': row.chance, 'aria-valuemax': 100 }, h('i', { style: { width: `${row.chance}%` } })))),
             h('div', { class: 'ws-diff' }, 'Savaş bonusu: ',
               h('span', { class: 'muted' }, cur.length ? cur.map(upgradeText).join(', ') : 'yok'), ' → ',
               h('strong', null, nxt.map(upgradeText).join(', '))),

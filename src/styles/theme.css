@@ -26,7 +26,7 @@
   /* yazı */
   --ink: #D8CCB8;
   --ink-dim: #a89d8a;
-  --ink-faint: #6f6555;
+  --ink-faint: #a39887;
   /* eski adlar (ekran modülleri bunları kullanıyor) */
   --parchment: var(--ink);
   --parchment-dim: var(--ink-dim);

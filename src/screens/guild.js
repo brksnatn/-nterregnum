@@ -141,7 +141,7 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
         const blocked = bd.next_cost == null ? (bd.level >= bd.max ? 'En üst seviye.' : bd.id === 'konak' ? '' : 'Önce Ana Konak’ı yükseltin.') : ''
         return h('div', { class: 'frame rival' },
           h('h3', null, bd.name, h('span', { class: 'muted small' }, ` · Sv. ${bd.level} / ${bd.max}`)),
-          h('div', { class: 'bar en', role: 'progressbar', 'aria-valuenow': bd.level, 'aria-valuemax': bd.max }, h('i', { style: { width: `${pct}%` } })),
+          h('div', { class: 'bar en', role: 'progressbar', 'aria-label': bd.name + ' seviyesi', 'aria-valuenow': bd.level, 'aria-valuemax': bd.max }, h('i', { style: { width: `${pct}%` } })),
           h('p', { class: 'muted small' }, BUILDING_NOTE[bd.id]),
           h('div', { class: 'small' }, bd.effect),
           !can && h('span', { class: 'muted small' }, 'Yükseltmek için Kâhya veya Üstat olmalısın.'),
@@ -251,7 +251,7 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
           h('div', null, h('div', { class: 'muted small' }, 'Kat Muhafızı'), h('div', { class: 'big' }, r.done ? '—' : r.boss)),
           h('div', null, h('div', { class: 'muted small' }, 'Benim hasarım'), h('div', { class: 'big' }, nf.format(raid.mine.damage)), h('div', { class: 'muted small' }, `${raid.mine.hits} vuruş`)),
           h('div', null, h('div', { class: 'muted small' }, 'Bugünkü hak'), h('div', { class: 'big' }, `${Math.max(0, raid.mine.daily_cap - raid.mine.hits_today)} / ${raid.mine.daily_cap}`))),
-        h('div', { class: 'bar hp', role: 'progressbar', 'aria-valuenow': r.hp, 'aria-valuemax': r.max_hp }, h('i', { style: { width: `${pct}%` } })),
+        h('div', { class: 'bar hp', role: 'progressbar', 'aria-label': 'Kat muhafızının canı', 'aria-valuenow': r.hp, 'aria-valuemax': r.max_hp }, h('i', { style: { width: `${pct}%` } })),
         h('div', { class: 'muted small' }, r.done ? 'Bu haftaki baskın tamamlandı. Yeni baskın Pazartesi açılır.' : `Muhafızın kalan canı: ${nf.format(r.hp)} / ${nf.format(r.max_hp)}`),
         h('div', { class: 'row' },
           h('button', { class: 'primary', disabled: busy || !raid.can_attack || !!open, title: raid.reason || (open ? 'Önce açık savaşını bitir.' : ''), onclick: attackRaid },

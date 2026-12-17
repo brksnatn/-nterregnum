@@ -115,7 +115,7 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
             h('div', { class: 'muted small' }, 'Zindan Bileti'),
             h('div', { class: 'big' }, `${d.tickets} / ${d.ticket_max}`),
             d.next_ticket_at && h('div', { class: 'muted small' }, 'Sonraki bilet: ', until(d.next_ticket_at)))),
-        h('div', { class: `bar en`, role: 'progressbar', 'aria-valuenow': d.tickets, 'aria-valuemax': d.ticket_max }, h('i', { style: { width: `${(d.tickets / d.ticket_max) * 100}%` } }))),
+        h('div', { class: `bar en`, role: 'progressbar', 'aria-label': 'Zindan bileti', 'aria-valuenow': d.tickets, 'aria-valuemax': d.ticket_max }, h('i', { style: { width: `${(d.tickets / d.ticket_max) * 100}%` } }))),
       h('nav', { class: 'floor-road', 'aria-label': 'Katlara git' }, d.floors.map(f =>
         h('button', { class: f.cleared ? 'passed' : f === next ? 'active' : '',
           onclick: () => body.querySelector('#floor-' + f.floor)?.focus(),
@@ -205,7 +205,7 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
             b.open && h('span', { class: 'chip bad' }, 'Kalan süre: ', until(b.ends_at, 'doldu')),
             h('span', { class: 'chip' }, `${nf.format(b.participants)} savaşçı`))),
         h('div', { class: 'chips' }, enemyChips({ ...b.enemy, hp: b.max_hp })),
-        h('div', { class: `bar hp${pct <= 25 ? ' low' : ''} boss-bar`, role: 'progressbar', 'aria-valuenow': b.hp, 'aria-valuemax': b.max_hp }, h('i', { style: { width: `${pct}%` } })),
+        h('div', { class: `bar hp${pct <= 25 ? ' low' : ''} boss-bar`, role: 'progressbar', 'aria-label': b.name + ' ortak canı', 'aria-valuenow': b.hp, 'aria-valuemax': b.max_hp }, h('i', { style: { width: `${pct}%` } })),
         h('div', { class: 'row between small' }, h('span', null, `${nf.format(b.hp)} / ${nf.format(b.max_hp)} can`), h('span', null, `%${pct.toFixed(1)}`)),
         h('div', { class: 'row' },
           h('span', { class: 'chip brass' }, `Saldırı: ${d.energy_cost} enerji`),
