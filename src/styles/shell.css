@@ -151,3 +151,31 @@ button.return-map { border-color: var(--brass); padding: .58rem .85rem; color: #
 @media (prefers-reduced-motion: reduce) {
   .gate::after, .spot::before, .spot .plaque, .hud i { animation: none; transition: none; }
 }
+
+.parchment-panel {
+  width: min(460px, 92vw);
+  padding: clamp(1rem, 3vw, 1.6rem);
+  color: var(--ink);
+  background: radial-gradient(ellipse at top, #8c6d3f22, transparent 75%), var(--card-bg);
+  border: 1px solid var(--brass);
+  box-shadow: var(--plate), var(--shadow), var(--card-inset);
+}
+.parchment-panel::backdrop { background: #070605ce; }
+.parchment-panel header { margin-bottom: 1rem; border-bottom: 1px solid var(--brass-dim); padding-bottom: .6rem; }
+.parchment-panel header h2 { margin: 0; }
+.parchment-panel .gallery { gap: 1rem; }
+.parchment-panel .pick-label { font-size: .94rem; }
+.parchment-panel .pick.on .portrait { border-color: var(--amber); }
+.parchment-panel p { margin-bottom: 1.3rem; }
+.item-ico.ph-ico:empty::before {
+  content: '✦';
+  position: absolute;
+  inset: 15%;
+  display: grid;
+  place-items: center;
+  border: 1px double var(--brass);
+  border-radius: 50% 50% 8% 8%;
+  color: var(--brass-hi);
+  font: 1.1rem var(--serif);
+  background: radial-gradient(ellipse, var(--umber), var(--coal));
+}

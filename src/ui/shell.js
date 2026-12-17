@@ -48,3 +48,50 @@ export function buildingHeader(title, onMap, summary, actions = []) {
     h('div', { class: 'building-links' }, actions,
       h('button', { type: 'button', class: 'return-map', onclick: onMap }, '‹ Haritaya Dön')))
 }
+
+// Yerel dialog odağı içeride tutar, Esc ile kapanır ve odağı açan düğmeye verir.
+export function openPanel(title, content) {
+  const panel = h('dialog', { class: 'parchment-panel', 'aria-label': title },
+    h('header', { class: 'row between' }, h('h2', null, title),
+      h('button', { type: 'button', class: 'ghost', 'aria-label': 'Kapat', onclick: () => panel.close() }, '×')),
+    content)
+  panel.addEventListener('close', () => panel.remove(), { once: true })
+  document.body.append(panel)
+  panel.showModal()
+  return panel
+}
+
+export function confirmPanel(title, text, label) {
+  return new Promise(resolve => {
+    const panel = openPanel(title, h('div', null, h('p', null, text),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', onclick: () => panel.close() }, 'Vazgeç'),
+        h('button', { type: 'button', class: 'primary', onclick: () => panel.close('ok') }, label))))
+    panel.addEventListener('close', () => resolve(panel.returnValue === 'ok'), { once: true })
+  })
+}
+
+export function tabBar(tabs, current, onPick) {
+  const bar = h('div', { class: 'tabs', role: 'tablist' })
+  tabs.forEach(([id, label], i) => {
+    bar.append(h('button', {
+      type: 'button', role: 'tab', 'aria-selected': String(current === id),
+      class: current === id ? 'on' : '', tabindex: current === id ? 0 : -1,
+      onkeydown: event => {
+        const index = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[event.key]
+        if (index == null) return
+        event.preventDefault()
+        bar.children[(index + tabs.length) % tabs.length].focus()
+      },
+      onclick: async () => {
+        if (current === id) return
+        const host = bar.parentElement
+        await onPick(id)
+        if (host?.isConnected && document.activeElement === document.body) {
+          host.querySelector('[role=tab][aria-selected=true]')?.focus({ preventScroll: true })
+        }
+      },
+    }, label))
+  })
+  return bar
+}

@@ -1,5 +1,5 @@
 // Eşya gösterimi: slot adları, nadirlik çerçevesi, simge, stat/zar satırları.
-import { assetUrl } from '../lib/supabase.js'
+import { artwork } from './shell.js'
 import { STAT_LABEL, h } from './dom.js'
 
 // 10 ekipman slotu (sunucudaki game.equip_slot sırası).
@@ -51,16 +51,14 @@ export function baseLines(base) {
   return out
 }
 
+function iconFrame(path, className) {
+  return h('span', { class: `${className} ph-ico`, 'aria-hidden': 'true' },
+    path && artwork(path, { loading: 'lazy' }))
+}
+
 export function itemIcon(catalog, baseId, className = 'item-ico') {
   const path = catalog.baseById[baseId]?.icon_path
-  const box = h('span', { class: `${className} ph-ico`, 'aria-hidden': 'true' })
-  if (path) {
-    const img = h('img', { alt: '', loading: 'lazy', decoding: 'async' })
-    img.addEventListener('error', () => img.remove())
-    img.src = assetUrl(path)
-    box.append(img)
-  }
-  return box
+  return iconFrame(path, className)
 }
 
 /** Nadirlik çerçeveli eşya kartı. `item`: { base_id, rarity, affixes, upgrade? }. */
@@ -83,12 +81,5 @@ const STACK_ICON = { iksir_panzehir: 'items/potions/antidote_vial_01.webp' }
 export function stackIcon(catalog, defId, className = 'item-ico') {
   const def = catalog.stackById[defId]
   const path = STACK_ICON[defId] || (def?.kind === 'iksir' ? 'items/potions/elixir_vial_01.webp' : null)
-  const box = h('span', { class: `${className} ph-ico`, 'aria-hidden': 'true' })
-  if (path) {
-    const img = h('img', { alt: '', loading: 'lazy', decoding: 'async' })
-    img.addEventListener('error', () => img.remove())
-    img.src = assetUrl(path)
-    box.append(img)
-  }
-  return box
+  return iconFrame(path, className)
 }
