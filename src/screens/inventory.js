@@ -2,7 +2,8 @@
 // Çantadaki eşyanın üzerine gelince karşılaştırma kartı (AC / hasar / stat farkı yeşil-kırmızı) açılır.
 // Kuşanma kuralları (seviye, gereksinim, zırh ağırlığı, çift elli, bağlanma) sunucuda (game.equip / game.unequip).
 import { beltSet, equipItem, errorText, myBelt, myItems, myStacks, unequipSlot } from '../lib/api.js'
-import { STAT_LABEL, STATS, h, mount, signed } from '../ui/dom.js'
+import { compareRows } from '../ui/comparison.js'
+import { h, mount, signed } from '../ui/dom.js'
 import { SLOT_NAME, itemCard, itemIcon, rarityName } from '../ui/items.js'
 import { equipBlock, summarize, withEquipped } from '../ui/loadout.js'
 import { confirmPanel, statusPanel } from '../ui/shell.js'
@@ -11,24 +12,6 @@ import { portrait } from '../ui/parts.js'
 // Simetrik yerleşim: sol = silah ve zırh, sağ = yan el ve takılar.
 const LEFT = ['ana_silah', 'baslik', 'govde', 'eldiven', 'cizme']
 const RIGHT = ['yan_el', 'pelerin', 'yuzuk', 'tilsim', 'iksir_kemeri']
-
-const delta = (n) => (n === 0 ? null : h('span', { class: `delta ${n > 0 ? 'up' : 'down'}` }, ` ${n > 0 ? '▲' : '▼'}${Math.abs(n)}`))
-const dmgText = (s) => [s.weapon, ...s.extra].join(' + ') + (s.dmgFlat ? ` ${signed(s.dmgFlat)}` : '')
-
-/** Karşılaştırma satırları: yalnızca değişen değerler (yoksa "fark yok"). */
-function compareRows(cur, next) {
-  const rows = []
-  const add = (k, a, b, fmt = (x) => x) => { if (a !== b) rows.push(h('span', { class: 'k' }, k), h('span', { class: 'v' }, fmt(b)), delta(b - a) || h('span')) }
-  add('Zırh Sınıfı', cur.ac, next.ac)
-  add('Azami can', cur.hp, next.hp)
-  add('İsabet', cur.hit, next.hit, signed)
-  add('İnisiyatif', cur.init, next.init, signed)
-  add('Kurtarma', cur.save, next.save, signed)
-  add('Zırh delme', cur.pierce, next.pierce)
-  for (const k of STATS) add(STAT_LABEL[k], cur.stats[k], next.stats[k])
-  if (dmgText(cur) !== dmgText(next)) rows.push(h('span', { class: 'k' }, 'Hasar'), h('span', { class: 'v' }, dmgText(next)), h('span', { class: 'muted small' }, `önce ${dmgText(cur)}`))
-  return rows.length ? h('div', { class: 'cmp-rows' }, rows) : h('div', { class: 'muted small' }, 'Savaş değerlerinde fark yok.')
-}
 
 export async function renderInventory(box, { state, catalog, doll, portraitPath, onPortrait, onInspect }) {
   const c = state.character

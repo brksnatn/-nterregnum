@@ -1,7 +1,7 @@
 // Katedral Mahzeni & Sınır Kapısı: Solo Zindan Katları, Kelle Ödülü Panosu, Dünya Boss'u.
 // Katlar, ilanlar, boss canı ve ödül önizlemeleri sunucudan gelir (dungeon_overview / bounty_board / boss_overview);
 // savaşlar Edge Function "battle" ile (kind: zindan | kelle | boss) sunucuda çözülür.
-import { buildingHeader } from '../ui/shell.js'
+import { buildingHeader, tabBar, statusPanel, artwork } from '../ui/shell.js'
 import { battle, bossOverview, bountyBoard, dungeonOverview, errorText } from '../lib/api.js'
 import { h, mount, nf, setScene, signed, STAT_LABEL } from '../ui/dom.js'
 import { rarityName } from '../ui/items.js'
@@ -99,6 +99,7 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
   // --- Solo Zindan -------------------------------------------------------------------------------------
   function soloTab() {
     const d = data.solo
+    if (!d.floors.length) return statusPanel('Henüz keşfe açık kat yok.', { kind: 'empty' })
     const next = d.floors.find((f) => !f.cleared) || d.floors[d.floors.length - 1]
     return h('div', { class: 'stack' },
       h('p', { class: 'muted serif' }, 'Mahzenin her katı bir öncekinden sert: düşmanların canı, zırhı ve isabeti kat kat artar. Girişte bir Zindan Bileti harcarsın; bilet saatte bir yenilenir. Bir katı ilk kez geçince bir sonraki açılır.'),
@@ -115,10 +116,15 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
             h('div', { class: 'big' }, `${d.tickets} / ${d.ticket_max}`),
             d.next_ticket_at && h('div', { class: 'muted small' }, 'Sonraki bilet: ', until(d.next_ticket_at)))),
         h('div', { class: `bar en`, role: 'progressbar', 'aria-valuenow': d.tickets, 'aria-valuemax': d.ticket_max }, h('i', { style: { width: `${(d.tickets / d.ticket_max) * 100}%` } }))),
+      h('nav', { class: 'floor-road', 'aria-label': 'Katlara git' }, d.floors.map(f =>
+        h('button', { class: f.cleared ? 'passed' : f === next ? 'active' : '',
+          onclick: () => body.querySelector('#floor-' + f.floor)?.focus(),
+          'aria-label': f.name + (f.cleared ? ' geçildi' : f.locked ? ' kilitli' : ' açık') },
+          f.floor, f.cleared ? ' ✓' : f.locked ? ' ×' : ' ◆'))),
       d.floors.map((f) => {
         const reason = openBlock() || (f.locked ? (f.lock_reason === 'seviye' ? `Seviye ${f.min_level} gerekir.` : 'Önce önceki katı geç.') : d.tickets < 1 ? 'Zindan Biletin kalmadı.' : '')
         const rw = f.reward
-        return h('div', { class: `contract floor${f.locked ? ' locked' : ''}${f.cleared ? ' cleared' : ''}` },
+        return h('div', { id: `floor-${f.floor}`, tabindex: -1, class: `contract floor${f.locked ? ' locked' : ''}${f.cleared ? ' cleared' : ''}` },
           h('div', { class: 'row between' },
             h('h3', null, `${f.floor}. Kat · ${f.name}`),
             h('div', { class: 'chips' },
@@ -176,7 +182,7 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
   function bossTab() {
     const d = data.boss
     const b = d.boss
-    if (!b) return h('p', { class: 'muted' }, 'Sınır Kapısı şimdilik sakin; ufukta henüz bir tehdit görünmüyor.')
+    if (!b) return statusPanel('Ufukta henüz bir tehdit görünmüyor.', { kind: 'empty', action: 'Sınırı gözetle', onAction: () => select('boss') })
     const pct = b.max_hp > 0 ? Math.max(0, (b.hp / b.max_hp) * 100) : 0
     const noEnergy = energy != null && energy < d.energy_cost
     const reason = openBlock() || (!b.open ? 'Boss şu an saldırıya açık değil.' : noEnergy ? 'Enerjin yetmiyor.' : '')
@@ -188,11 +194,13 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
     const rw = b.rewards || {}
     const tier = (key, label) => rw[key] && h('li', null, h('strong', null, label), ': ', [rw[key].xp && `${nf.format(rw[key].xp)} XP`, goldText(rw[key].gold) && `${goldText(rw[key].gold)} altın`, rw[key].loot_table && 'ganimet'].filter(Boolean).join(' · '))
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted serif' }, 'Sınır Kapısı\'nı kuşatan dev, bütün şehrin ortak düşmanı: canı herkesin vuruşlarıyla birlikte erir. Her saldırıda verdiğin hasar kaydedilir; boss düştüğünde ödüller hasar payına göre dağıtılır.'),
+      h('details', { class: 'rules' }, h('summary', null, 'Ortak hasar ve ganimet paylaşımı'),
+        h('p', { class: 'muted serif' }, 'Sınır Kapısı\'nı kuşatan dev, bütün şehrin ortak düşmanı: canı herkesin vuruşlarıyla birlikte erir. Her saldırıda verdiğin hasar kaydedilir; boss düştüğünde ödüller hasar payına göre dağıtılır.')),
       banner,
       h('div', { class: 'frame boss-now' },
         h('div', { class: 'row between' },
-          h('h2', null, b.name),
+          h('div', { class: 'row' }, h('span', { class: 'crest' }, b.name.slice(0,1),
+            b.enemy?.portrait_path && artwork(b.enemy.portrait_path)), h('h2', null, b.name)),
           h('div', { class: 'chips' },
             b.open && h('span', { class: 'chip bad' }, 'Kalan süre: ', until(b.ends_at, 'doldu')),
             h('span', { class: 'chip' }, `${nf.format(b.participants)} savaşçı`))),
@@ -220,9 +228,8 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
   }
 
   function draw() {
-    const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label]) =>
-      h('button', { role: 'tab', 'aria-selected': String(current === id), class: current === id ? 'on' : '', onclick: () => select(id) }, label)))
-    const panel = data[current] ? { solo: soloTab, kelle: kelleTab, boss: bossTab }[current]() : h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Kapılar açılıyor…'))
+    const tabs = tabBar(TABS, current, select)
+    const panel = err && !data[current] ? h('button', { onclick: () => select(current) }, 'Tekrar dene') : data[current] ? { solo: soloTab, kelle: kelleTab, boss: bossTab }[current]() : h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Kapılar açılıyor…'))
     if (embedded) return mount(body, msg(), panel)
     mount(body,
       buildingHeader({ solo: 'Katedral Mahzeni', boss: 'Sınır Kapısı', kelle: 'Kelle Ödülü Panosu' }[current], onMap,
@@ -243,6 +250,6 @@ export async function renderDungeon(root, { state, character, catalog, tab = 'so
     draw()
   }
 
-  mount(root, embedded ? body : h('div', { class: 'page wide' }, body))
+  mount(root, embedded ? body : h('div', { class: 'page wide venue dungeon-hall' }, body))
   await select(current)
 }

@@ -1,7 +1,7 @@
 // Cemiyet Konakları (Lonca Sistemi): cemiyet listesi/kurma, Konak & Binalar, Üyeler & Yönetim,
 // haftalık Cemiyet Baskını ve Cemiyet Savaşları. Kasa, bina, rütbe, baskın canı, savaş zinciri ve ödüller
 // sunucuda çözülür (guild_* RPC'leri + Edge Function "battle"); ekran yalnızca sunucunun değerlerini gösterir.
-import { buildingHeader } from '../ui/shell.js'
+import { buildingHeader, tabBar, confirmPanel } from '../ui/shell.js'
 import {
   battle, errorText, guildApplicationCancel, guildApply, guildBrowse, guildCreate, guildDecide, guildDeposit, guildKick,
   guildLeave, guildLinkTopic, guildOverview, guildRaidOverview, guildSetRank, guildTopicCandidates, guildUpdate, guildUpgrade,
@@ -107,7 +107,7 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
               h('span', { class: 'muted small' }, g.leader ? `Üstat: ${g.leader}` : ''),
               g.applied
                 ? h('button', { class: 'small', disabled: busy, onclick: () => act(() => guildApplicationCancel(g.id), { after: reloadAll, ok: 'Başvurun geri çekildi.' }) }, 'Başvuruyu geri çek')
-                : h('button', { class: 'small primary', disabled: busy || g.members >= g.capacity || browse.my_applications >= browse.max_applications, onclick: () => act(() => guildApply(g.id, ''), { after: reloadAll, ok: `${g.name} başvurunu aldı; Kâhya ya da Üstat karar verecek.` }) }, 'Başvur'))))),
+                : h('button', { class: 'small primary', disabled: busy || g.members >= g.capacity || browse.my_applications >= browse.max_applications, onclick: () => act(() => guildApply(g.id, ''), { after: reloadAll, ok: `${g.name} başvurunu aldı; Kâhya ya da Üstat karar verecek.` }) }, g.members >= g.capacity ? 'Kontenjan dolu' : browse.my_applications >= browse.max_applications ? 'Başvuru sınırına ulaştın' : 'Başvur'))))),
       h('div', { class: 'frame stack' },
         h('h2', null, 'Cemiyet Kur'),
         h('p', { class: 'muted serif' }, `Kurucu Sv.${f.level} ve ${nf.format(f.gold)} altın ister (altın yakılır). Sen Sv.${f.my_level}, ${nf.format(f.my_gold)} altın.`),
@@ -136,7 +136,7 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
           h('span', { class: 'chip good' }, `İksir etkisi +%${b.potion_pct}`),
           h('span', { class: 'chip good' }, `Nöbet şansı +${b.watch_pct}`),
           h('span', { class: 'chip good' }, `Baskın/Savaş ödülü +%${b.reward_pct}`))),
-      h('div', { class: 'rivals' }, ov.buildings.map((bd) => {
+      h('div', { class: 'rivals estates' }, ov.buildings.map((bd) => {
         const pct = (bd.level / bd.max) * 100
         const blocked = bd.next_cost == null ? (bd.level >= bd.max ? 'En üst seviye.' : bd.id === 'konak' ? '' : 'Önce Ana Konak’ı yükseltin.') : ''
         return h('div', { class: 'frame rival' },
@@ -144,6 +144,8 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
           h('div', { class: 'bar en', role: 'progressbar', 'aria-valuenow': bd.level, 'aria-valuemax': bd.max }, h('i', { style: { width: `${pct}%` } })),
           h('p', { class: 'muted small' }, BUILDING_NOTE[bd.id]),
           h('div', { class: 'small' }, bd.effect),
+          !can && h('span', { class: 'muted small' }, 'Yükseltmek için Kâhya veya Üstat olmalısın.'),
+          can && bd.next_cost != null && g.treasury < bd.next_cost && h('span', { class: 'small bad' }, 'Kasada yeterli altın yok.'),
           can && h('button', { class: 'primary small', disabled: busy || bd.next_cost == null || g.treasury < bd.next_cost,
             title: blocked, onclick: () => act(() => guildUpgrade(bd.id), { after: reloadAll, ok: `${bd.name} yükseltildi.` }) },
             bd.next_cost == null ? (blocked || 'Yükseltilemez') : `Yükselt · ${nf.format(bd.next_cost)} altın`))
@@ -196,17 +198,17 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
           h('tbody', null, ov.members.map((m) => {
             const me = m.char_id === character.id
             const canKick = !me && RANKS.indexOf(m.rank) < RANKS.indexOf(mine) && can
-            const sel = isUstat && !me ? h('select', { 'aria-label': `${m.name} rütbesi`, disabled: busy, onchange: (ev) => {
+            const sel = isUstat && !me ? h('select', { 'aria-label': `${m.name} rütbesi`, disabled: busy, onchange: async (ev) => {
               const r = ev.target.value
-              if (r === 'ustat' && !confirm(`Üstatlığı ${m.name} adlı üyeye devredeceksin. Emin misin?`)) { ev.target.value = m.rank; return }
+              if (r === 'ustat' && !await confirmPanel('Üstatlığı devret', `Üstatlığı ${m.name} adlı üyeye devredeceksin.`, 'Devret')) { ev.target.value = m.rank; return }
               act(() => guildSetRank(m.char_id, r), { after: reloadAll, ok: `${m.name} artık ${RANK_TR[r]}.` })
             } }, RANKS.map((r) => h('option', { value: r, selected: r === m.rank }, RANK_TR[r]))) : null
             return h('tr', { class: me ? 'me' : '' },
               h('td', null, m.name), h('td', null, className(m.class)), h('td', { class: 'num' }, m.level),
               h('td', null, sel || h('span', { class: `chip ${RANK_CLS[m.rank]}` }, RANK_TR[m.rank])),
-              h('td', null, canKick && h('button', { class: 'small ghost', disabled: busy, onclick: () => confirm(`${m.name} cemiyetten çıkarılsın mı?`) && act(() => guildKick(m.char_id), { after: reloadAll, ok: `${m.name} çıkarıldı.` }) }, 'Çıkar')))
+              h('td', null, canKick && h('button', { class: 'small ghost', disabled: busy, onclick: async () => await confirmPanel('Üyeyi çıkar', `${m.name} cemiyetten çıkarılsın mı?`, 'Çıkar') && act(() => guildKick(m.char_id), { after: reloadAll, ok: `${m.name} çıkarıldı.` }) }, 'Çıkar')))
           }))),
-        h('div', null, h('button', { class: 'small ghost', disabled: busy, onclick: () => confirm(isUstat && g.members > 1 ? 'Cemiyetten ayrılırsan Üstatlık en kıdemli üyeye geçer. Ayrılsın mısın?' : 'Cemiyetten ayrılmak istiyor musun?') && act(() => guildLeave(), { after: reloadAll, ok: 'Cemiyetten ayrıldın.' }) }, 'Cemiyetten ayrıl'))),
+        h('div', null, h('button', { class: 'small ghost', disabled: busy, onclick: async () => await confirmPanel('Cemiyetten ayrıl', isUstat && g.members > 1 ? 'Cemiyetten ayrılırsan Üstatlık en kıdemli üyeye geçer. Ayrılsın mısın?' : 'Cemiyetten ayrılmak istiyor musun?', 'Ayrıl') && act(() => guildLeave(), { after: reloadAll, ok: 'Cemiyetten ayrıldın.' }) }, 'Cemiyetten ayrıl'))),
       h('div', { class: 'frame stack' },
         h('h3', null, 'Diplomasi Konusu · malikaneforum.tr'),
         h('p', { class: 'muted small' }, 'Cemiyetin forumdaki diplomasi konusu. Büyük Cemiyet Savaşı sonuçları Şehir Tellalı tarafından forumda ilan edilir ve bu konuya da özet düşer.'),
@@ -238,9 +240,11 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
   function raidTab() {
     if (!raid) return h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Baskın kapısı açılıyor…'))
     const r = raid.raid
+    if (!r) return h('p', { class: 'notice' }, raid.reason || 'Bu hafta açık bir baskın yok.')
     const pct = r.max_hp ? Math.max(0, Math.min(100, (r.hp / r.max_hp) * 100)) : 0
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted serif' }, `Her hafta cemiyetin ortak bir zindanına inilir (${r.max_floor} kat; Savaş Odası seviyesiyle artar). Üyeler sırayla vurur; katın ortak canı sıfırlanınca bir sonraki kata geçilir. Kat ödülü kasaya ve vuranlara dağılır. Hafta sonu: `, until(r.ends_at, 'bitti'), `.`),
+      h('details', { class: 'rules' }, h('summary', null, 'Baskın takvimi ve ödüller'),
+        h('p', { class: 'muted serif' }, `Her hafta cemiyetin ortak bir zindanına inilir (${r.max_floor} kat; Savaş Odası seviyesiyle artar). Üyeler sırayla vurur; katın ortak canı sıfırlanınca bir sonraki kata geçilir. Kat ödülü kasaya ve vuranlara dağılır. Hafta sonu: `, until(r.ends_at, 'bitti'), `.`)),
       h('div', { class: 'frame arena-now' },
         h('div', { class: 'row between' },
           h('div', null, h('div', { class: 'muted small' }, 'Kat'), h('div', { class: 'big' }, r.done ? `${r.max_floor} / ${r.max_floor} ✓` : `${r.floor} / ${r.max_floor}`)),
@@ -307,7 +311,8 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
     const target = h('select', { 'aria-label': 'Hedef cemiyet' }, war.targets.map((t) => h('option', { value: t.id, disabled: t.busy }, `${t.name} [${t.tag}] · ${t.members} üye${t.busy ? ' · savaşta' : ''}`)))
     const started = w && new Date(w.starts_at).getTime() <= Date.now()
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted serif' }, `Savaş ilan edilince ${war.prep_hours} saatlik hazırlık başlar; üyeler kadroya yazılır (en çok ${war.roster_cap}). Süre dolunca iki taraf seviyesi düşükten yükseğe sıralanır ve Taktik Planlarıyla d20 eleme zinciri oynanır: kazanan kalan canıyla sonraki rakibe çıkar. Tüm günlük arşivlenir; galip kasaya ödül alır ve sonuç forumda ilan edilir.`),
+      h('details', { class: 'rules' }, h('summary', null, 'Hazırlık ve eleme kuralları'),
+        h('p', { class: 'muted serif' }, `Savaş ilan edilince ${war.prep_hours} saatlik hazırlık başlar; üyeler kadroya yazılır (en çok ${war.roster_cap}). Süre dolunca iki taraf seviyesi düşükten yükseğe sıralanır ve Taktik Planlarıyla d20 eleme zinciri oynanır: kazanan kalan canıyla sonraki rakibe çıkar. Tüm günlük arşivlenir; galip kasaya ödül alır ve sonuç forumda ilan edilir.`)),
       active ? h('div', { class: 'frame arena-now' },
         h('div', { class: 'row between' },
           h('h2', null, `${w.attacker.name} ⚔ ${w.defender.name}`),
@@ -360,11 +365,12 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
   // --- İskelet --------------------------------------------------------------------------------------------
   function draw() {
     let content
-    if (ov == null) content = h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Konak kapıları açılıyor…'))
+    if (err && (!ov || (!inGuild() && !browse) || (inGuild() && ((current === 'baskin' && !raid) || (current === 'savas' && !war))))) {
+      content = h('button', { onclick: () => inGuild() ? select(current) : init() }, 'Tekrar dene')
+    } else if (ov == null) content = h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Konak kapıları açılıyor…'))
     else if (!inGuild()) content = noGuildView()
     else {
-      const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label]) =>
-        h('button', { role: 'tab', 'aria-selected': String(current === id), class: current === id ? 'on' : '', onclick: () => select(id) }, label)))
+      const tabs = tabBar(TABS, current, select)
       const panel = { konak: konakTab, uyeler: membersTab, baskin: raidTab, savas: warTab }[current]()
       content = h('div', { class: 'frame' }, tabs, panel)
     }
@@ -395,15 +401,19 @@ export async function renderGuild(root, { state, character, catalog, tab = 'kona
     draw()
   }
 
-  mount(root, h('div', { class: 'page wide' }, body))
-  draw()
-  try {
-    ov = await guildOverview()
-    if (!inGuild()) browse = await guildBrowse(null, 0)
-  } catch (e) {
-    err = errorText(e)
-    ov = { guild: null }
+  mount(root, h('div', { class: 'page wide venue guild-hall' }, body))
+  async function init() {
+    err = null
+    draw()
+    try {
+      ov = await guildOverview()
+      if (!inGuild()) browse = await guildBrowse(null, 0)
+    } catch (e) {
+      err = errorText(e)
+      return draw()
+    }
+    if (inGuild()) await select(current)
+    else draw()
   }
-  if (inGuild()) await select(current)
-  else draw()
+  await init()
 }

@@ -2,17 +2,16 @@
 // İlan, teklif, emanet/iade, Hemen Al, vergi ve süre sonu çözümleme sunucuda çözülür
 // (market_browse / market_mine / market_list / market_list_stack / market_bid / market_buyout / market_cancel);
 // ekran yalnızca sunucunun verdiği değerleri gösterir, vergi önizlemesi sunucunun kural değerinden hesaplanır.
-import { buildingHeader } from '../ui/shell.js'
+import { buildingHeader, tabBar, confirmPanel, artwork } from '../ui/shell.js'
 import { errorText, marketBid, marketBrowse, marketBuyout, marketCancel, marketList, marketListStack, marketMine, myItems, myStacks } from '../lib/api.js'
-import { assetUrl } from '../lib/supabase.js'
 import { h, mount, nf, setScene } from '../ui/dom.js'
 import { SLOTS, SLOT_NAME, affixText, baseLines, itemIcon, rarityName } from '../ui/items.js'
 import { until } from './dungeon.js'
 
 export const TABS = [
-  ['tezgah', 'Pazar Tezgâhı'],
-  ['ilanver', 'İlan Ver'],
+  ['tezgah', 'Pazar'],
   ['benim', 'İlanlarım & Tekliflerim'],
+  ['ilanver', 'Yeni İlan Ver'],
 ]
 const RARITIES = ['siradan', 'islenmis', 'nadir', 'kadim', 'yadigar']
 const PAGE = 12
@@ -24,7 +23,7 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
   let current = tab
   let browse = null
   let mine = null
-  let rules = { tax_rate: 0.09, durations: [12, 24, 48], max_listings: 10, min_increment: 0.05 }
+  let rules = {}
   let gold = character?.gold ?? 0
   let busy = false
   let note = null // { ok, text }
@@ -57,6 +56,7 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
     })
     browse = r
     rules = r.rules
+    if (!rules.durations.includes(form.hours)) form.hours = rules.durations[0]
     gold = r.gold
   }
   async function loadMine() {
@@ -98,12 +98,7 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
   function stackIcon(it) {
     const d = catalog.stackById[it.def_id]
     const box = h('span', { class: 'item-ico lg ph-ico', 'aria-hidden': 'true' })
-    if (d?.icon_path) {
-      const img = h('img', { alt: '', loading: 'lazy' })
-      img.addEventListener('error', () => img.remove())
-      img.src = assetUrl(d.icon_path)
-      box.append(img)
-    }
+    if (d?.icon_path) box.append(artwork(d.icon_path, { loading: 'lazy' }))
     return box
   }
 
@@ -127,7 +122,8 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
     if (!browse) return h('div', null, filters, loading('Tezgâh açılıyor…'))
     const rows = browse.rows
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted serif' }, `Kara Borsa'da her şey pazarlığa açık: teklif ver ya da "Hemen Al" ile hemen kap. Teklif altının emanete alınır, geçilirsen anında iade edilir. Son ${Math.round(rules.antisnipe_seconds / 60) || 5} dakikada gelen teklif süreyi uzatır. Satıcıdan ${pct(rules.tax_rate)} vergi kesilir.`),
+      h('details', { class: 'rules' }, h('summary', null, 'Teklif, süre ve vergi kuralları'),
+        h('p', { class: 'muted serif' }, `Kara Borsa'da her şey pazarlığa açık: teklif ver ya da "Hemen Al" ile hemen kap. Teklif altının emanete alınır, geçilirsen anında iade edilir. Son ${Math.round(rules.antisnipe_seconds / 60) || 5} dakikada gelen teklif süreyi uzatır. Satıcıdan ${pct(rules.tax_rate)} vergi kesilir.`)),
       filters,
       h('div', { class: 'muted small' }, `${nf.format(browse.total)} ilan`),
       rows.length === 0 ? h('p', { class: 'muted' }, 'Bu filtreyle ilan yok.') : h('div', { class: 'mk-grid' }, rows.map(tezgahRow)),
@@ -147,8 +143,8 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
       await marketBid(a.id, Number(inp.value))
       flash(true, `${nf.format(Number(inp.value))} altın teklif verdin; altının emanete alındı.`)
     }, loadBrowse)
-    const buy = () => {
-      if (!confirm(`${nf.format(a.buyout_price)} altına hemen satın alınsın mı?`)) return
+    const buy = async () => {
+      if (!await confirmPanel('Hemen Al', `${nf.format(a.buyout_price)} altına hemen satın alınsın mı?`, 'Satın al')) return
       return act(async () => {
         await marketBuyout(a.id)
         flash(true, `Satın alındı: ${a.item.name}${a.kind === 'stack' ? ` ×${nf.format(a.item.qty)}` : ''}. ${a.kind === 'stack' ? 'Materyal envanterine eklendi.' : 'Eşya çantanda.'}`)
@@ -169,12 +165,13 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
             inp,
             h('button', { class: 'primary small', disabled: busy || !afford, title: afford ? '' : 'Altının yetmiyor', onclick: bid }, a.leading ? 'Teklifi Artır' : 'Teklif Ver'),
             a.buyout_price != null && h('button', { class: 'small', disabled: busy || gold < a.buyout_price, title: gold < a.buyout_price ? 'Altının yetmiyor' : '', onclick: buy }, 'Hemen Al')),
+        !a.mine && (!afford || gold < a.buyout_price) && h('span', { class: 'bad small' }, !afford ? 'Teklif için altının yetersiz.' : 'Hemen almak için altının yetersiz.'),
         !a.mine && h('div', { class: 'muted small' }, `En az ${nf.format(a.min_bid)} altın (en az %${Math.round(rules.min_increment * 100)} artış).`)))
   }
 
   // ---- Sekme 2: İlan Ver -------------------------------------------------------------------------------
   function ilanverTab() {
-    if (!bag) return loading('Çantan açılıyor…')
+    if (!bag || !mine || !browse) return loading('Çantan açılıyor…')
     const typeBtns = h('div', { class: 'tabs', role: 'tablist' }, [['item', 'Eşya'], ['stack', 'Materyal / Rün']].map(([id, l]) =>
       h('button', { role: 'tab', 'aria-selected': String(form.type === id), class: form.type === id ? 'on' : '', onclick: () => { form.type = id; draw() } }, l)))
     const picker = form.type === 'item'
@@ -207,6 +204,8 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
       const b = buyIn.value === '' ? null : Number(buyIn.value)
       submitBtn.disabled = busy || !chosen || s < 1 || (b != null && b < s) || full
       mount(previewBox,
+        !chosen && h('p', { class: 'small muted' }, 'Önce ilana koyacağın malı seç.'),
+        chosen && s < 1 && h('p', { class: 'small muted' }, 'Başlangıç fiyatı en az 1 altın olmalı.'),
         s > 0 && preview('Başlangıç fiyatıyla satılırsa', s),
         b != null && b >= s && preview('"Hemen Al" ile satılırsa', b),
         b != null && b < s && h('div', { class: 'alert' }, 'Hemen Al fiyatı başlangıç fiyatından düşük olamaz.'))
@@ -229,12 +228,14 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
     }, async () => { await Promise.all([loadBag(), loadMine()]) })
 
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted serif' }, `Yalnızca çantadaki, hiç kuşanılmamış eşyalar ile zanaat materyalleri/rünler satılabilir. İlan süresince eşya kilitlenir; teklifsiz biterse sana döner. Satışta ${pct(rules.tax_rate)} vergi kesilir ve yakılır. En çok ${rules.max_listings} açık ilanın olabilir${slots != null ? ` (şu an ${slots})` : ''}.`),
+      h('details', { class: 'rules' }, h('summary', null, 'Satış kuralları ve ilan sınırı'),
+        h('p', { class: 'muted serif' }, `Yalnızca çantadaki, hiç kuşanılmamış eşyalar ile zanaat materyalleri/rünler satılabilir. İlan süresince eşya kilitlenir; teklifsiz biterse sana döner. Satışta ${pct(rules.tax_rate)} vergi kesilir ve yakılır. En çok ${rules.max_listings} açık ilanın olabilir${slots != null ? ` (şu an ${slots})` : ''}.`)),
       typeBtns,
       h('div', { class: 'two-col' },
         h('div', { class: 'frame' }, h('h3', null, form.type === 'item' ? 'Eşya seç' : 'Materyal / rün seç'), picker),
         h('div', { class: 'frame mk-form' },
           h('h3', null, 'İlan bilgileri'),
+          form.type === 'item' && h('span', { class: 'chip brass' }, 'Kuşanınca bağlanır · Bağlı eşya satılamaz'),
           chosen ? h('p', null, h('strong', null, form.type === 'item' ? (catalog.baseById[chosen.base_id]?.name || '') : (catalog.stackById[chosen.def_id]?.name || ''))) : h('p', { class: 'muted' }, 'Soldan bir seçim yap.'),
           form.type === 'stack' && chosen && h('label', { class: 'mk-f' }, h('span', { class: 'muted small' }, `Miktar (en çok ${nf.format(chosen.qty)})`), qtyIn),
           h('label', { class: 'mk-f' }, h('span', { class: 'muted small' }, 'Başlangıç fiyatı (altın)'), startIn),
@@ -294,14 +295,16 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
   async function reload() {
     browse = null
     draw()
-    try { await loadBrowse() } catch (e) { flash(false, errorText(e)); browse = { total: 0, rows: [], rules, gold } }
+    try { await loadBrowse() } catch (e) { flash(false, errorText(e)); browse = null }
     draw()
   }
 
   function draw() {
-    const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label]) =>
-      h('button', { role: 'tab', 'aria-selected': String(current === id), class: current === id ? 'on' : '', onclick: () => select(id) }, label)))
-    const panel = { tezgah: tezgahTab, ilanver: ilanverTab, benim: benimTab }[current]()
+    const tabs = tabBar(TABS, current, select)
+    const missing = current === 'tezgah' ? !browse : current === 'benim' ? !mine : !bag || !mine || !browse
+    const panel = missing && note && !note.ok
+      ? h('button', { onclick: () => select(current) }, 'Tekrar dene')
+      : { tezgah: tezgahTab, ilanver: ilanverTab, benim: benimTab }[current]()
     mount(body,
       buildingHeader('Kara Borsa', onMap, `${nf.format(gold)} altın`),
       note && h('div', { class: note.ok ? 'notice' : 'alert', role: note.ok ? 'status' : 'alert' }, note.text),
@@ -320,6 +323,6 @@ export async function renderMarket(root, { character, catalog, tab = 'tezgah', o
     draw()
   }
 
-  mount(root, h('div', { class: 'page wide' }, body))
+  mount(root, h('div', { class: 'page wide venue market-hall' }, body))
   await select(current)
 }

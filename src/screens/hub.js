@@ -1,5 +1,5 @@
 // Kuzgun Hanı · Kontratlar, Gece Nöbeti ve Kelle Ödülü Panosu.
-import { buildingHeader, tabBar } from '../ui/shell.js'
+import { buildingHeader, tabBar, confirmPanel } from '../ui/shell.js'
 import { battle, errorText, nightWatchClaim, nightWatchStart } from '../lib/api.js'
 import { h, mount, nf, setScene, STAT_LABEL } from '../ui/dom.js'
 import { countdown } from '../ui/hud.js'
@@ -9,7 +9,7 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'
 const roman = (n) => ROMAN[n - 1] || String(n)
 
 // --- Kuzgun Hanı ------------------------------------------------------------------------------------------
-const HAN_TABS = [['kontrat', 'Kontrat Fermanları'], ['nobet', 'Gece Nöbeti'], ['kelle', 'Kelle Ödülü Panosu']]
+const HAN_TABS = [['kontrat', 'Kontrat İlanları'], ['nobet', 'Gece Nöbeti'], ['kelle', 'Kelle Ödülü Panosu']]
 const DIFF = [['kolay', 'Kolay'], ['dengeli', 'Dengeli'], ['zorlu', 'Zorlu'], ['olumcul', 'Ölümcül']]
 
 /** Zorluk yalnızca bir göstergedir: düşmanın seviyesi ve türü karakter seviyesine göre. */
@@ -30,7 +30,7 @@ function contractsTab({ state, catalog, onBattle, onResume, showError }) {
     const lvlNeeded = Math.max(k.min_level, k.region?.unlock_level || 1)
     const locked = !k.region?.is_open || c.level < lvlNeeded
     const noEnergy = res.energy < k.energy_cost
-    const blockReason = open ? 'Önce açık savaşını bitir.' : onWatch ? 'Gece Nöbetindeyken savaşa çıkılamaz.' : locked ? `Seviye ${lvlNeeded} gerekir.` : noEnergy ? 'Enerjin yetmiyor.' : ''
+    const blockReason = open ? 'Önce açık savaşını bitir.' : onWatch ? 'Gece Nöbetindeyken savaşa çıkılamaz.' : !k.region?.is_open ? 'Bölge henüz açılmadı.' : locked ? `Seviye ${lvlNeeded} gerekir.` : noEnergy ? 'Enerjin yetmiyor.' : ''
     const startBtn = (mode, label, primary) =>
       h('button', {
         class: primary ? 'primary' : '', disabled: !!blockReason, title: blockReason,
@@ -66,15 +66,7 @@ function contractsTab({ state, catalog, onBattle, onResume, showError }) {
       blockReason && h('div', { class: 'ferman-block' }, blockReason))
   })
   return h('div', { class: 'stack' },
-    open && h('div', { class: 'frame', style: { borderColor: 'var(--amber)' } },
-      h('h2', null, 'Yarım kalmış bir savaşın var'),
-      h('p', { class: 'muted' }, 'Açık savaşı bitirmeden yeni kontrata çıkamazsın.'),
-      h('button', { class: 'primary', onclick: async (ev) => {
-        const b = ev.currentTarget
-        b.disabled = true
-        try { await onResume() } catch (e) { showError(e); b.disabled = false }
-      } }, 'Savaşa dön')),
-    h('p', { class: 'muted serif' }, 'Duvardaki fermanlardan birini seç. Zarlar sunucuda atılır; sonuç ve ganimet sunucudan gelir.'),
+    h('p', { class: 'muted serif' }, 'Hamlelerini canlı savaşta seç veya kontratı Taktik Planınla çöz.'),
     cards.length ? h('div', { class: 'ferman-grid' }, cards) : h('p', { class: 'muted' }, 'Şu an açık kontrat yok.'))
 }
 
@@ -101,7 +93,7 @@ function watchTab({ state, catalog, onReload }) {
         note && h('div', { class: note.ok ? 'notice' : 'alert' }, note.text),
         h('div', { class: 'row' },
           h('button', { class: finished ? 'primary' : 'danger', disabled: busy, onclick: async () => {
-            if (!finished && !confirm('Nöbet henüz bitmedi. Şimdi bitirirsen yalnızca tamamlanan saatlerin ödülü verilir. Devam edilsin mi?')) return
+            if (!finished && !await confirmPanel('Nöbeti bitir', 'Nöbet henüz bitmedi. Şimdi bitirirsen yalnızca tamamlanan saatlerin ödülü verilir.', 'Nöbeti bitir')) return
             busy = true; draw()
             try {
               const r = await nightWatchClaim()
@@ -148,10 +140,17 @@ export async function renderHub(root, { user, state, catalog, onBattle, onResume
   }
   mount(
     root,
-    h('div', { class: 'page wide' },
+    h('div', { class: 'page wide venue hub-hall' },
       buildingHeader('Kuzgun Hanı', onMap, `Enerji ${state.resources?.energy ?? '—'} · ${nf.format(state.character.gold)} altın`,
         [h('button', { class: 'small', onclick: onRoom }, 'Karakter Odası'),
           h('button', { class: 'ghost small', onclick: onReload }, 'Yenile')]),
+    state.open_battle && h('div', { class: 'resume-band' },
+      h('h2', null, 'Yarım kalmış bir savaşın var'),
+      h('button', { class: 'primary', onclick: async (ev) => {
+        const b = ev.currentTarget
+        b.disabled = true
+        try { await onResume() } catch (e) { showError(e); b.disabled = false }
+      } }, 'Savaşa dön')),
       msg, tabs, body),
   )
   show(current)

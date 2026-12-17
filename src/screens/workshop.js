@@ -1,7 +1,7 @@
 // Simyacı & Zırhçı Atölyesi: yükseltme (+1..+5), tek affix yenileme, rün / mühür soketi ve parçalama.
 // Şanslar, bedeller ve sonuçlar sunucudan gelir (workshop_overview, item_upgrade, item_reroll, item_socket,
 // rune_craft, item_salvage); istemci yalnızca önizleme gösterir. Başarısız yükseltmede eşya kırılmaz.
-import { buildingHeader } from '../ui/shell.js'
+import { buildingHeader, tabBar, confirmPanel } from '../ui/shell.js'
 import { errorText, itemReroll, itemSalvage, itemSocket, itemUpgrade, myItems, runeCraft, workshopOverview } from '../lib/api.js'
 import { h, mount, nf, setScene } from '../ui/dom.js'
 import { SLOT_NAME, affixText, itemCard, itemIcon, mainMat, rarityName, upgradeAffixes, upgradeText } from '../ui/items.js'
@@ -50,6 +50,7 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
   // ---- bedel göstergesi: "Demir Parçası 3/14" (yetmeyen kırmızı) --------------------------------------------
   const costChips = (gold, mats) => h('div', { class: 'chips' },
     h('span', { class: `chip ${ov.gold >= gold ? 'brass' : 'bad'}` }, `${nf.format(gold)} altın`),
+    !canPay(gold, mats) && h('span', { class: 'small bad' }, 'Altın veya materyal yetersiz.'),
     Object.entries(mats || {}).map(([id, q]) => h('span', { class: `chip ${have(id) >= q ? 'good' : 'bad'}`, title: `Elinde ${have(id)}` }, `${matName(id)} ${have(id)}/${q}`)))
   const resolveMats = (mats, slot) => Object.fromEntries(Object.entries(mats || {}).map(([k, v]) => [k === 'main' ? mainMat(slot) : k, v]))
   const canPay = (gold, mats) => ov.gold >= gold && Object.entries(mats || {}).every(([id, q]) => have(id) >= q)
@@ -67,7 +68,7 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
   // ---- Yükseltme --------------------------------------------------------------------------------------------
   function upgradeTab() {
     const it = selected()
-    let panel = h('p', { class: 'muted' }, 'Soldan bir eşya seç.')
+    let panel = h('p', { class: 'muted' }, 'Yükseltmek için bir eşya seç.')
     if (it) {
       const b = baseOf(it)
       const to = it.upgrade + 1
@@ -91,7 +92,7 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
         panel = h('div', { class: 'stack-sm' },
           itemCard(catalog, it),
           h('div', { class: 'anvil' },
-            h('h3', null, 'Örs / Simya Masası'),
+            h('div', { class: 'row between' }, h('h3', null, 'Simya Örsü'), h('span', { class: 'chip good' }, 'Kırılmaz')),
             h('div', { class: 'anvil-ladder', 'aria-label': 'Yükseltme basamakları ve başarı şansları' }, ladder),
             h('div', { class: 'anvil-gauge' },
               h('span', { class: 'big' }, `%${row.chance}`),
@@ -115,7 +116,7 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
   // ---- Yenileme ---------------------------------------------------------------------------------------------
   function rerollTab() {
     const it = selected()
-    let panel = h('p', { class: 'muted' }, 'Affix’i olan bir eşya seç (Sıradan eşyalarda özellik yoktur).')
+    let panel = h('p', { class: 'muted' }, 'Özellik taşıyan bir eşya seç. Sıradan eşyalarda özellik yoktur.')
     if (it && it.affixes.length > 0) {
       const idx = Math.min(rerollIdx, it.affixes.length - 1)
       const cost = ov.reroll_cost[it.rarity]
@@ -126,7 +127,7 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
           h('h3', null, 'Yenilenecek özellik'),
           h('div', { class: 'ws-radios', role: 'radiogroup' }, it.affixes.map((a, i) =>
             h('label', { class: `ws-radio${i === idx ? ' on' : ''}` },
-              h('input', { type: 'radio', name: 'aff', checked: i === idx, onchange: () => { rerollIdx = i; draw() } }), affixText(catalog, a)))),
+              h('input', { type: 'radio', name: 'aff', checked: i === idx, onchange: () => { rerollIdx = i; draw() } }), affixText(catalog, a), h('small', null, i === idx ? 'Yenilenecek' : 'Kilitli')))),
           costChips(cost.gold, cost.mats),
           h('p', { class: 'muted small' }, 'Yalnızca seçtiğin özellik havuzdan yeniden zarlanır; diğer özellikler aynı kalır. Yeni özellik eskisinden kötü de olabilir.'),
           h('button', { class: 'primary', disabled: busy || !ok, onclick: () => run(async () => {
@@ -146,7 +147,7 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
     const runes = Object.keys(catalog.stackById).filter((id) => catalog.stackById[id].kind === 'run')
     const owned = runes.filter((r) => runeQty(r) > 0)
     if (!rune || runeQty(rune) === 0) rune = owned[0] || null
-    let panel = h('p', { class: 'muted' }, 'Soldan bir Kadim ya da Yadigâr eşya seç.')
+    let panel = h('p', { class: 'muted' }, 'Soket için Kadim veya Yadigâr eşya seç.')
     if (it && eligible(it)) {
       const c = ov.socket_cost
       const ok = rune && canPay(c.gold, c.mats)
@@ -204,13 +205,13 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
         h('button', { class: 'ghost small', onclick: () => { picks = new Set(); draw() } }, 'Seçimi temizle')),
       h('div', { class: 'offer-grid' }, bag.length ? bag.map((it) =>
         itemCard(catalog, it, { className: picks.has(it.id) ? 'picked' : '', footer: h('div', { class: 'buy-box' },
-          h('label', { class: 'ws-radio' }, h('input', { type: 'checkbox', checked: picks.has(it.id), onchange: () => toggle(it.id) }), picks.has(it.id) ? 'Seçildi' : 'Parçalamak için seç'))
+          h('label', { class: 'ws-radio' }, h('input', { type: 'checkbox', checked: picks.has(it.id), disabled: !picks.has(it.id) && picks.size >= ov.salvage_max_batch, onchange: () => toggle(it.id) }), picks.has(it.id) ? 'Seçildi' : picks.size >= ov.salvage_max_batch ? 'Seçim sınırına ulaştın' : 'Parçalamak için seç'))
         })) : h('p', { class: 'muted' }, 'Çantanda parçalanacak eşya yok.')),
       h('div', { class: 'frame ws-box' },
-        h('h3', null, `Seçilen: ${chosen.length} eşya`),
+        h('h3', null, chosen.length ? `Seçilen: ${chosen.length} eşya` : 'Parçalamak için eşya seç'),
         h('div', { class: 'chips' }, Object.entries(sum).length ? Object.entries(sum).map(([id, [lo, hi]]) => h('span', { class: 'chip good' }, `${matName(id)} ${lo === hi ? lo : `${lo}–${hi}`}`)) : h('span', { class: 'muted small' }, 'Tahmini kazanç burada görünür.')),
-        h('button', { class: 'primary', disabled: busy || chosen.length === 0, onclick: () => {
-          if (precious && !confirm('Seçimde Kadim/Yadigâr, yükseltilmiş ya da soketli eşya var. Parçalama geri alınamaz. Devam edilsin mi?')) return
+        h('button', { class: 'primary', disabled: busy || chosen.length === 0, onclick: async () => {
+          if (!await confirmPanel('Parçalama', (precious ? 'Değerli eşya seçtin. ' : '') + chosen.length + ' eşya parçalanacak. Bu işlem geri alınamaz.', 'Parçala')) return
           run(async () => {
             const r = await itemSalvage(chosen.map((i) => i.id))
             picks = new Set()
@@ -228,12 +229,11 @@ export async function renderWorkshop(root, { character, catalog, onMap }) {
         ov.runes.map((r) => h('span', { class: 'chip good' }, `${matName(r.id)} ×${r.qty}`))),
       note && h('div', { class: note.ok ? 'notice' : note.soft ? 'notice warn' : 'alert', role: note.ok ? 'status' : 'alert' }, note.text),
       h('div', { class: 'frame' },
-        h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label]) =>
-          h('button', { role: 'tab', 'aria-selected': String(tab === id), class: tab === id ? 'on' : '', onclick: () => { tab = id; note = null; draw() } }, label))),
+        tabBar(TABS, tab, id => { tab = id; note = null; draw() }),
         panel))
   }
 
-  mount(root, h('div', { class: 'page wide' }, body))
+  mount(root, h('div', { class: 'page wide venue workshop-hall' }, body))
   mount(body, h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), 'Kazanlar ısınıyor…')))
   try {
     await refresh()
