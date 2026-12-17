@@ -1,0 +1,133 @@
+/* Şehir içleri */
+.venue {
+  --light: #e0a13a24;
+  --metal: var(--brass-hi);
+  max-width: 1320px;
+  overflow-wrap: anywhere;
+}
+.venue :is(.stack,.frame,.row,.two-col,.ws-cols,.mk-row,.mk-grid,.offer-grid,.rivals,.item-card,.tabs) > * { min-width: 0; }
+.venue :is(input,select,button,.chip) { max-width: 100%; white-space: normal; }
+.venue :is(.notice,.alert) button { margin-inline-start: .7rem; }
+.venue .building-head {
+  background: radial-gradient(ellipse at 15% 0%,var(--light),transparent 68%),
+    repeating-linear-gradient(115deg,#ffffff03 0 1px,transparent 1px 5px),linear-gradient(105deg,#1b1511fa,#101012ea);
+  border-top-color: var(--metal);
+}
+.venue .building-title h1 { color: #f0debd; }
+.venue .tabs {
+  gap: 2px;
+  border: 1px solid var(--brass-dim);
+  background: #100e0df5;
+  box-shadow: var(--card-inset);
+  padding: 3px;
+}
+.venue .tabs button {
+  flex: 1 1 9rem;
+  min-height: 46px;
+  padding: .55rem;
+  letter-spacing: .065em;
+  color: var(--ink);
+  font-size: .83rem;
+}
+.venue .tabs button.on {
+  color: #ffdf9f;
+  background: linear-gradient(transparent,var(--light));
+  box-shadow: inset 0 -2px var(--amber);
+}
+.venue .frame .frame {
+  box-shadow: var(--card-inset);
+  border-color: var(--iron-hi);
+  background: linear-gradient(125deg,#251f1b,#110f0e);
+}
+.venue :is(.arena-now,.boss-now,.floor-now,.ws-bank,.resume-band) {
+  background: radial-gradient(ellipse at top,var(--light),transparent 78%), #120f0ef7;
+  border: 1px solid var(--brass-dim);
+  padding: 1.2rem;
+  box-shadow: var(--plate);
+}
+.venue .resume-band {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem;
+  margin-bottom: 1.2rem;
+}
+.resume-band h2 { margin: 0; }
+.venue .ferman-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,330px),1fr)); }
+.venue .ferman { display: flex; flex-direction: column; }
+.venue .ferman-actions { margin-top: auto; }
+.venue .ferman.locked { opacity: 1; filter: grayscale(.5); }
+.venue .ferman-block { font-weight: 700; }
+.venue .watch-card { margin-inline: auto; background: #110e0df2; padding: 1.2rem; border: 1px solid var(--brass); }
+.dungeon-hall { --light: #567b9b40; --metal: var(--ice); }
+.venue .floor-road,.league-road {
+  display: flex; flex-wrap: wrap; gap: .5rem;
+  padding: .6rem 0; align-items: stretch;
+}
+.floor-road button,.league-road > div {
+  flex: 1 1 4rem; text-align: center; color: var(--ink-dim); padding: .7rem .5rem;
+  background: #110f0d; border: 1px solid var(--iron-hi);
+}
+.venue .passed { color: #a6d1a9; border-color: var(--poison); }
+.venue :is(.floor-road,.league-road) .active {
+  color: #ffdf9f; border-color: var(--amber); background: linear-gradient(#4a3222,#18120f);
+  box-shadow: var(--glow);
+}
+.venue .floor { scroll-margin: calc(var(--hud-h) + 1rem); border-left: 3px solid var(--metal); }
+.venue .floor.cleared { border-left-color: var(--poison); }
+.venue .floor.locked { opacity: 1; border-left-color: var(--iron-hi); }
+.venue .boss-now { --light: #8f241e66; }
+.venue .boss-bar { height: 20px; }
+.venue .crest {
+  display: inline-grid; place-items: center; width: 64px; height: 76px; overflow: hidden;
+  position: relative; border-radius: 50% 50% 20% 20%;
+  border: 3px double var(--brass); color: #ffdc99; font: 600 2rem var(--display);
+  background: radial-gradient(ellipse,#793328,#221512 65%); box-shadow: var(--plate);
+}
+.crest img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.arena-hall { --light: #8f241e66; --metal: #c07355; }
+.league-road > div { flex-basis: 8rem; display: grid; gap: .3rem; }
+.league-road strong { font-family: var(--display); }
+.league-road span { font-size: .77rem; }
+.arena-hall .rival { text-align: center; justify-items: center; }
+.arena-hall .rival .chips { justify-content: center; }
+.venue .rival .primary { width: 100%; align-self: end; }
+.venue .duel.open { border-color: var(--brass); }
+.venue .lb { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+.venue .lb :is(thead,tbody) { display: table; width: 100%; table-layout: fixed; }
+.venue .lb :is(td,th) { white-space: normal; }
+.guild-hall { --light: #496e644f; --metal: #9db798; }
+.guild-hall .guild-card { border-left: 3px solid var(--metal); }
+.estates { counter-reset: building; }
+.estates .rival::before {
+  counter-increment: building; content: counter(building, upper-roman);
+  color: var(--metal); font: 600 1.6rem var(--display); border-bottom: 1px solid var(--iron-hi);
+}
+.venue .offer-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,320px),1fr)); }
+.shop-filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.shop-filters label { flex: 1 1 10rem; }
+.shop-filters input { width: auto; accent-color: var(--brass); }
+.shop-hall .buy-box { align-self: end; }
+.shop-hall .buy-box .primary { flex: 1; }
+.offer-compare { width: 100%; }
+.offer-compare summary { color: #ecc885; cursor: pointer; font-size: .92rem; }
+.offer-compare[open] summary { margin-bottom: .6rem; }
+.market-hall { --light: #65476b50; --metal: #b091bb; }
+.venue .mk-row { border-left: 3px solid var(--metal); }
+.venue .mk-form .kv { background: #100d0b; padding: .6rem; flex-wrap: wrap; }
+.venue .ws-radio { display: flex; flex-wrap: wrap; align-items: center; }
+.ws-radio small { margin-left: auto; color: var(--ink-dim); }
+.ws-radio.on small { color: #ffd289; }
+.venue .ws-bank { display: flex; gap: .6rem; flex-wrap: wrap; }
+.venue .ws-bank .chip { font-family: var(--mono); }
+.venue .anvil { background: radial-gradient(ellipse at top,#803d204f,transparent 75%),var(--coal-2); }
+@media (max-width: 760px) {
+  .venue .frame { padding: .9rem; }
+  .venue .tabs button { flex-basis: 40%; font-size: .76rem; letter-spacing: .025em; }
+  .venue :is(.two-col,.ws-cols,.mk-row,.rivals,.ferman-actions) { grid-template-columns: minmax(0,1fr); }
+  .venue .mk-f { flex: 1 1 100%; }
+  .venue .lb :is(thead,tbody) { min-width: 530px; }
+  .venue .anvil-ladder { gap: .2rem; }
+  .venue .anvil { padding: .6rem; }
+  .venue .item-ico.lg { width: 44px; height: 44px; }
+}
+.venue .rules { border-left: 2px solid var(--metal); background: #100e0caa; padding: .7rem 1rem; }
+.venue .rules summary { color: #e6c78f; cursor: pointer; }
+.venue .rules p { max-width: 75ch; margin: .6rem 0 0; }

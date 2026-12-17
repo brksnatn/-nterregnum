@@ -1,0 +1,172 @@
+/* ==========================================================================================
+   KARAKTER ODASI · kâğıt bebek
+   ========================================================================================== */
+.doll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.52fr) minmax(0, 1fr); gap: 1rem; justify-content: center; align-items: center; padding: .4rem 0 .9rem; }
+.doll-col { display: grid; gap: .55rem; }
+.doll-center { display: grid; gap: .55rem; justify-items: center; }
+.doll-center .portrait { box-shadow: 0 0 0 1px #000, 0 0 0 4px var(--coal-2), 0 0 0 5px var(--brass-dim), 0 0 40px rgba(224,161,58,.12), inset 0 0 50px rgba(0,0,0,.6); }
+.doll-name { font: 600 1.25rem var(--display); letter-spacing: .08em; text-align: center; }
+.doll-sub { font: italic 1rem var(--serif); color: var(--ink-dim); text-align: center; margin-top: -.45rem; }
+.doll-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; width: 100%; }
+.doll-stat { text-align: center; padding: .3rem .2rem; border: 1px solid var(--iron); background: rgba(10,9,8,.6); }
+.doll-stat .k { display: block; font: 600 .66rem var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.doll-stat .v { font: 700 1rem var(--mono); }
+.slot { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 0 .55rem; text-align: left; padding: .4rem; border: 1px solid var(--iron); background: linear-gradient(180deg, #1c1916, #12100e); align-items: center; box-shadow: inset 0 0 0 1px #000; min-height: 58px; }
+.doll-col.right .slot { grid-template-columns: 1fr auto; text-align: right; }
+.doll-col.right .slot .item-ico { grid-column: 2; grid-row: 1 / 3; }
+.doll-col.right .slot .slot-label, .doll-col.right .slot .slot-name { grid-column: 1; }
+.slot .item-ico { grid-row: 1 / 3; }
+.slot-label { font: 600 .67rem var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.slot-name { font-size: .8rem; line-height: 1.2; overflow-wrap: anywhere; color: var(--ink-dim); }
+.slot.filled { border-color: var(--rar); box-shadow: inset 0 0 0 1px #000, 0 0 10px var(--rar-glow, transparent); }
+.slot.filled .item-ico { border-color: var(--rar); }
+.slot.filled .slot-name { color: var(--rar-text); font-family: var(--serif); font-size: .95rem; font-weight: 600; }
+.slot.sel, .bag-cell.sel { outline: 1px solid var(--amber); outline-offset: 2px; box-shadow: 0 0 16px rgba(224,161,58,.35); }
+.bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: .35rem; margin-top: .5rem; }
+.bag-cell { position: relative; aspect-ratio: 1; padding: 0; border: 1px solid var(--rar, var(--iron)); background: radial-gradient(ellipse at 50% 40%, #221d18, #0a0908); display: block; box-shadow: inset 0 0 0 1px #000, 0 0 8px var(--rar-glow, transparent); }
+.bag-cell .item-ico { width: 100%; height: 100%; border: 0; display: block; background: none; }
+.bag-cell.empty { border-color: #221e19; background: #0c0b09; cursor: default; box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
+.bag-cell .tag { position: absolute; right: 1px; bottom: 1px; font: .58rem var(--mono); background: rgba(0,0,0,.8); padding: 0 .25rem; color: var(--ink); }
+.bag-cell .tag.bound { color: var(--amber); }
+.bag-cell .tag.up { left: 1px; right: auto; top: 1px; bottom: auto; color: var(--amber); }
+.over { color: #ff9588; }
+.delta { font: 700 .8rem var(--mono); }
+.delta.up { color: var(--poison-hi); }
+.delta.down { color: #ff9588; }
+.belt-slot { display: grid; gap: .2rem; }
+/* üzerine gelince karşılaştırma kartı */
+.cmp-pop { position: fixed; z-index: 70; width: min(330px, 94vw); pointer-events: none; display: grid; gap: .5rem; padding: .65rem; background: linear-gradient(180deg, rgba(28,25,22,.98), rgba(13,12,11,.98)); border: 1px solid var(--brass-dim); box-shadow: var(--plate), 0 16px 40px rgba(0,0,0,.75); animation: fade .12s; }
+.cmp-pop .item-card { box-shadow: none; padding: .55rem; }
+.cmp-title { font: 600 .6rem var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-dim); }
+.cmp-rows { display: grid; grid-template-columns: 1fr auto auto; gap: .1rem .6rem; font-size: .84rem; }
+.cmp-rows .k { color: var(--ink-dim); }
+.cmp-rows .v { font-family: var(--mono); text-align: right; }
+.cmp-note { font: italic .88rem var(--serif); color: #e8a59c; }
+@media (hover: none) { .cmp-pop { display: none; } }
+/* stat sekmesi */
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+.stat-tile { display: grid; gap: .1rem; justify-items: center; padding: .8rem .5rem .6rem; text-align: center; background: linear-gradient(180deg, #1f1b17, #141210); border: 1px solid var(--iron); box-shadow: inset 0 0 0 1px #000; }
+.stat-tile .abbr { font: 700 .7rem var(--display); letter-spacing: .2em; color: var(--brass-hi); }
+.stat-tile .name { font: italic .92rem var(--serif); color: var(--ink-dim); }
+.stat-tile .num { font: 700 1.9rem/1.1 var(--mono); }
+.stat-tile .mod { font: 600 .85rem var(--mono); color: var(--ink-dim); }
+.stat-tile .gear { font: .72rem var(--mono); color: var(--poison-hi); min-height: 1.1em; }
+.stat-tile .step { display: flex; gap: .25rem; margin-top: .25rem; }
+.stat-tile .step button { padding: .5rem .65rem; font-family: var(--mono); }
+.stat-tile.added { border-color: var(--amber); box-shadow: inset 0 0 0 1px #000, 0 0 12px rgba(224,161,58,.2); }
+@media (max-width: 560px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* ---------- Taktik Planı (Gambit) ---------- */
+.gambit-list { display: grid; gap: .55rem; }
+.gambit-card {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; padding: .6rem .7rem;
+  background: linear-gradient(180deg, #1f1b17, #171411); border: 1px solid var(--iron); box-shadow: inset 0 0 0 1px #000;
+  transition: border-color .15s, box-shadow .15s, opacity .15s;
+}
+.gambit-card.dragging { opacity: .4; }
+.gambit-card.drop-before { box-shadow: inset 0 3px 0 var(--amber); }
+.gambit-card.drop-after { box-shadow: inset 0 -3px 0 var(--amber); }
+.gambit-card:hover { border-color: var(--brass-dim); }
+.gambit-grip { cursor: grab; color: var(--ink-dim); font: 700 1.05rem/1 var(--mono); user-select: none; padding: 0 .1rem; }
+.gambit-no { width: 1.9rem; height: 1.9rem; display: grid; place-items: center; font: 700 .9rem var(--display); color: #1b1308; background: radial-gradient(circle at 35% 30%, #e7c27a, var(--brass) 60%, #4a3517); border-radius: 50%; box-shadow: 0 0 0 1px #000; }
+.gambit-kw { font: 700 .66rem var(--display); letter-spacing: .16em; color: var(--amber); }
+.gambit-tools { display: flex; gap: .25rem; }
+.gambit-tools button { padding: .2rem .5rem; font-family: var(--mono); }
+
+.chamber { max-width: 1440px; }
+.room-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.1rem, 2vw, 2rem);
+}
+.room-doll, .room-book { container-type: inline-size; }
+body[data-scene] .room-doll {
+  background: radial-gradient(ellipse at 50% 33%, #80532e77, transparent 60%),
+    repeating-linear-gradient(135deg, #ffffff03 0 1px, transparent 1px 5px), #100e0df7;
+}
+.room-doll > .row { padding-bottom: .7rem; border-bottom: 1px solid var(--iron-hi); margin-bottom: .8rem; }
+.room-layout .row h2, .inspection h3 { margin: 0; }
+.room-layout .tabs { background: #110e0cf2; border-block: 1px solid var(--brass-dim); }
+.room-layout .tabs button { flex: 1; min-height: 44px; padding: .5rem .3rem; letter-spacing: .08em; }
+.room-layout .tabs button.on { background: linear-gradient(transparent, #a879352e); color: #f5cb83; }
+.room-layout .loading { min-height: 14rem; }
+.room-layout .alert button { margin: .5rem; }
+.doll-center { min-width: 0; text-align: center; }
+.doll-center .portrait { max-width: 290px; }
+.doll-center .portrait img { object-position: center 20%; }
+.doll-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.doll-name { max-width: 100%; overflow-wrap: anywhere; color: #e8c993; font-family: var(--serif); font-size: 1.55rem; letter-spacing: .035em; }
+.doll-center .change-portrait { width: 100%; min-height: 36px; color: var(--ink); border-color: var(--brass-dim); }
+.doll-col { align-self: stretch; grid-template-rows: repeat(5, 1fr); }
+.doll-col .slot { min-width: 0; overflow-wrap: anywhere; }
+.slot:disabled { opacity: 1; cursor: default; }
+.slot:not(.filled) { background: #100e0c99; }
+.slot .empty { display: grid; place-items: center; opacity: 1; color: var(--brass); font: 1.45rem var(--serif); }
+.slot.locked { border: 1px dashed var(--seal-hi); }
+.slot.locked .empty, .slot.locked .slot-name { color: #efa99c; }
+.inspection { scroll-margin: 1rem; }
+.inspection .item-card { overflow-wrap: anywhere; }
+.inspection button.primary { min-height: 40px; width: 100%; }
+.cmp-rows { grid-template-columns: 1fr auto auto; align-items: baseline; overflow-wrap: anywhere; }
+.cmp-rows .v { font-variant-numeric: tabular-nums; }
+.belt-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.belt-picks select { font: .91rem var(--sans); min-height: 40px; }
+.belt-slot, .gambit-body > *, .gambit-card, .stat-tile { min-width: 0; }
+.stat-panels .kv .v { text-align: end; }
+.stat-tile .gear { color: #a6d1a9; }
+.gambit-body {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: .4rem;
+  align-items: center;
+}
+.gambit-body :is(input, select) { padding: .42rem; font-size: .85rem; }
+.gambit-body select:has(+ span:empty) { grid-column: 2 / -1; }
+.gambit-body :is(.v1,.v2):empty { display: none; }
+.gambit-tools { flex-direction: column; }
+.gambit-tools button { min-width: 32px; min-height: 28px; }
+@container (max-width: 560px) {
+  .doll { gap: .6rem; grid-template-columns: minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr); }
+  .doll-col.left .slot, .doll-col.right .slot { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto auto; text-align: center; justify-items: center; gap: .25rem; }
+  .doll .doll-col .slot .item-ico { grid-column: 1; grid-row: 1; width: 36px; height: 36px; }
+  .slot-label { font-size: .6rem; letter-spacing: .04em; }
+  .slot.filled .slot-name { font-size: .85rem; }
+  .gambit-card { grid-template-columns: auto minmax(0,1fr); }
+  .gambit-grip { display: none; }
+  .gambit-tools { grid-column: 1 / -1; flex-direction: row; justify-content: end; }
+  .gambit-tools button { min-width: 42px; min-height: 36px; }
+  .room-layout .tabs button { font-size: .68rem; letter-spacing: .025em; }
+}
+@container (max-width: 430px) {
+  .doll { grid-template-columns: 1fr 1fr; align-items: start; }
+  .doll-center { grid-column: 1 / -1; order: -1; grid-template-columns: 43% minmax(0,1fr); align-items: center; }
+  .doll-center .portrait { grid-row: 1 / 5; }
+  .doll-center .change-portrait { grid-row: 4; grid-column: 2; }
+  .doll-name { font-size: 1.2rem; }
+  .doll-sub { font-size: .85rem; }
+  .doll-stat .k { font-size: .57rem; letter-spacing: 0; }
+  .doll-stat .v { font-size: .86rem; }
+  .doll-col.left .slot, .doll-col.right .slot { grid-template-columns: auto minmax(0,1fr); grid-template-rows: auto auto; justify-items: start; text-align: left; }
+  .doll .doll-col .slot .item-ico { grid-row: 1 / 3; }
+  .doll-col.right .slot :is(.slot-label, .slot-name) { grid-column: 2; }
+  .gambit-body { grid-template-columns: 3rem minmax(0,1fr); }
+  .gambit-body :is(.v1, .v2) { grid-column: 2; }
+  .gambit-card { padding: .55rem; align-items: start; gap: .45rem; }
+  .gambit-no { width: 1.4rem; height: 1.4rem; }
+  .gambit-body :is(select, input) { font-size: 1rem; }
+  .belt-picks { grid-template-columns: 1fr; }
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .cmp-rows { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (min-width: 1051px) and (min-height: 840px) {
+  .room-doll { position: sticky; top: calc(var(--hud-h) + 1rem); }
+}
+@media (max-width: 1050px) {
+  .room-layout { grid-template-columns: minmax(0,1fr); }
+  .room-doll, .room-book { width: 100%; }
+}
+@media (max-width: 630px) {
+  .chamber .frame { padding: .8rem; }
+  .chamber .building-head { margin-bottom: 1rem; }
+  .chamber .item-ico.lg { width: 48px; height: 48px; }
+}

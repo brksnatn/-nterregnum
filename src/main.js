@@ -1,10 +1,18 @@
-// Interregnum MVP ön yüzü: giriş → (karakter oluşturma) → Kuzgun Hanı → savaş.
+// Oturum, karakter ve şehir içi yönlendirme.
 import './styles.css'
+import './styles/gate.css'
+import './styles/creation.css'
+import './styles/shell.css'
+import './styles/room.css'
+import './styles/battle.css'
+import './styles/buildings.css'
+import { gate, statusPanel } from './ui/shell.js'
 import { battle, characterState, clearCatalog, errorText, loadCatalog } from './lib/api.js'
 import { supabase } from './lib/supabase.js'
 import { renderBattle } from './screens/battle.js'
 import { portraitKey, renderCreate } from './screens/create.js'
-import { renderHub, renderRoom } from './screens/hub.js'
+import { renderHub } from './screens/hub.js'
+import { renderRoom } from './screens/room.js'
 import { renderMap } from './screens/map.js'
 import { renderShop } from './screens/shop.js'
 import { renderArena } from './screens/arena.js'
@@ -32,7 +40,7 @@ let guildTab = 'konak'
 let hanTab = 'kontrat'
 const go = (v, tab) => { view = v; if (tab) { if (v === 'guild') guildTab = tab; else if (v === 'han') hanTab = tab; else dungeonTab = tab }; route() }
 
-const loading = (text = 'Kuzgun Hanı\'nın kapısı açılıyor…') => mount(root, h('div', { class: 'loading' }, h('span', null, h('span', { class: 'spinner' }), text)))
+const loading = () => mount(root, statusPanel('Şehir hazırlanıyor…'))
 
 async function logout() {
   hideHud()
@@ -42,15 +50,18 @@ async function logout() {
 
 function fatal(e, user) {
   hideHud()
-  mount(root, h('div', { class: 'login-wrap' }, h('div', { class: 'frame login-card' },
-    h('h2', null, 'Bir şeyler ters gitti'),
-    h('div', { class: 'alert' }, errorText(e)),
-    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => route() }, 'Tekrar dene'), user && h('button', { class: 'ghost', onclick: logout }, 'Çıkış')))))
+  setScene(null)
+  mount(root, gate('Bir hata oluştu', 'Şehre ulaşılamadı.',
+    statusPanel(errorText(e), { kind: 'error' }),
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', onclick: () => route() }, 'Tekrar dene'),
+      user && h('button', { class: 'ghost', onclick: logout }, 'Çıkış'))))
 }
 
 async function route() {
   const my = ++seq
   const { data } = await supabase.auth.getSession()
+  if (my !== seq) return
   const user = data.session?.user
   currentUid = user?.id ?? null
   if (!user) { hideHud(); setScene(null); view = 'map'; return renderLogin(root) }
@@ -61,10 +72,11 @@ async function route() {
     if (my !== seq) return
     if (!state.can_play) {
       hideHud()
-      return mount(root, h('div', { class: 'login-wrap' }, h('div', { class: 'frame login-card' },
-        h('h2', null, 'Kapılar kapalı'),
-        h('p', null, 'Hesabın şu an oyuna giremiyor: forum onayın bekleniyor, hesabın kısıtlanmış ya da oyun bakımda olabilir.'),
-        h('button', { class: 'ghost', onclick: logout }, 'Çıkış'))))
+      setScene(null)
+      return mount(root, gate('Kapılar Kapalı', 'Şu anda şehre giremiyorsun.',
+        h('p', { class: 'gate-reason' }, 'Forum onayın bekleniyor, hesabın kısıtlanmış veya oyun bakımda olabilir.'),
+        h('button', { class: 'primary', onclick: route }, 'Tekrar dene'),
+        h('button', { class: 'ghost', onclick: logout }, 'Çıkış')))
     }
     if (!state.character) {
       hideHud()
@@ -76,7 +88,7 @@ async function route() {
     hud.update(state)
     document.body.classList.add('has-hud')
     document.body.dataset.view = view
-    const renderBattleAt = (resp, title, onHome, homeLabel) => renderBattle(root, { resp, title, catalog, onHome, homeLabel, portraitPath: myPortrait })
+    const renderBattleAt = (resp, title, onHome, homeLabel) => renderBattle(root, { resp, title, catalog, onHome, homeLabel, portraitPath: myPortrait, onHealth: hud.setHealth })
     const toBattle = (resp, title) => renderBattleAt(resp, title, () => go('han'))
     const nav = { onMap: () => go('map'), onHan: () => go('han'), onRoom: () => go('room'), onShop: () => go('shop'), onDungeon: (tab) => go('dungeon', tab), onWorkshop: () => go('workshop'), onArena: () => go('arena'), onMarket: () => go('market'), onGuild: (tab) => go('guild', tab), onReload: route, onLogout: logout }
     if (view === 'map') return renderMap(root, { character: state.character, portraitPath: myPortrait, ...nav })

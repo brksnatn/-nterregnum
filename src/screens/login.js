@@ -1,6 +1,7 @@
 // 1 · Giriş: forumla aynı Supabase Auth projesi, e-posta + şifre (yalnızca herkese açık anahtar).
 import { supabase } from '../lib/supabase.js'
 import { h, mount } from '../ui/dom.js'
+import { gate } from '../ui/shell.js'
 
 const AUTH_ERRORS = {
   'Invalid login credentials': 'E-posta ya da şifre hatalı.',
@@ -11,7 +12,7 @@ export function renderLogin(root, { notice } = {}) {
   const err = h('div', { class: 'alert hidden', role: 'alert' })
   const email = h('input', { type: 'email', name: 'email', autocomplete: 'username', required: true, placeholder: 'ornek@eposta.com' })
   const pass = h('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true })
-  const btn = h('button', { class: 'primary', type: 'submit', style: { width: '100%' } }, 'Kuzgun Hanı\'na gir')
+  const btn = h('button', { class: 'primary', type: 'submit' }, 'Şehre Gir')
 
   const form = h(
     'form',
@@ -21,12 +22,14 @@ export function renderLogin(root, { notice } = {}) {
         err.classList.add('hidden')
         btn.disabled = true
         btn.replaceChildren(h('span', { class: 'spinner' }), 'Giriş yapılıyor…')
-        const { error } = await supabase.auth.signInWithPassword({ email: email.value.trim(), password: pass.value })
-        if (error) {
+        try {
+          const { error } = await supabase.auth.signInWithPassword({ email: email.value.trim(), password: pass.value })
+          if (error) throw error
+        } catch (error) {
           err.textContent = AUTH_ERRORS[error.message] || `Giriş yapılamadı: ${error.message}`
           err.classList.remove('hidden')
           btn.disabled = false
-          btn.replaceChildren('Kuzgun Hanı\'na gir')
+          btn.replaceChildren('Şehre Gir')
         }
         // Başarıda onAuthStateChange ekranı değiştirir.
       },
@@ -37,22 +40,11 @@ export function renderLogin(root, { notice } = {}) {
     btn,
   )
 
-  mount(
-    root,
-    h(
-      'div',
-      { class: 'login-wrap' },
-      h(
-        'div',
-        { class: 'frame login-card' },
-        h('div', { class: 'brand' }, 'Interregnum'),
-        h('div', { class: 'tag' }, 'Taht boş. Sis yükseliyor.'),
-        notice && h('div', { class: 'notice' }, notice),
-        form,
-        h('p', { class: 'muted small center', style: { marginTop: '1rem' } },
-          'Malikane Forum hesabınla girersin. Oyundan yeni hesap açılmaz.'),
-      ),
-    ),
-  )
-  email.focus()
+  mount(root, gate('Interregnum', 'Taht boş. Sis yükseliyor.',
+    notice && h('div', { class: 'notice' }, notice),
+    form,
+    h('p', { class: 'gate-note' }, 'Ortak hesap · ',
+      h('a', { href: 'https://malikaneforum.tr/' }, 'malikaneforum.tr'),
+      h('br'), 'Forum e-postan ve şifrenle giriş yap.')))
+  if (matchMedia('(pointer: fine)').matches) email.focus({ preventScroll: true })
 }
